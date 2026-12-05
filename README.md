@@ -4,6 +4,14 @@
 
 [hotscan.in](https://www.hotscan.in) · Progressive Web App · Android · iOS
 
+![HotScan logo](logo.png)
+
+| | |
+|---|---|
+| **For** | Hot Wheels collectors and resellers in India |
+| **Status** | Live product at hotscan.in (v5.1.0, see `package.json`). Free-tier vision quota limits scale, see [Known limitations](#known-limitations) |
+| **Stack** | Vanilla JS + Vite, Vercel serverless functions, Supabase, Groq vision, Capacitor (Android/iOS), Playwright |
+
 India has one of the fastest-growing Hot Wheels collector communities in the world and
 no price reference built for it. Collectors price cars off US eBay comparables that do
 not reflect Indian retail or resale, and counterfeits circulate freely on local resale
