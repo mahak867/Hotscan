@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "playwright test",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
     "cap:sync": "npm run build && npx cap sync",
     "cap:android": "npm run cap:sync && npx cap open android",
     "cap:ios": "npm run cap:sync && npx cap open ios"
@@ -20,8 +21,10 @@
     "@capacitor/ios": "8.6.0",
     "@playwright/test": "^1.60.0",
     "@sentry/vite-plugin": "^5.4.0",
+    "jsdom": "^31.0.1",
     "typescript": "^6.0.3",
-    "vite": "^6.4.2"
+    "vite": "^6.4.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@sentry/browser": "^10.53.1"

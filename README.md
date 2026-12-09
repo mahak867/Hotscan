@@ -64,7 +64,8 @@ without them, but scanning and cloud sync stay disabled.
 
 ```bash
 npm run build         # production build
-npm test              # Playwright smoke tests
+npm test              # unit tests (Vitest, offline)
+npm run test:e2e      # Playwright smoke tests against the live site
 npm run cap:android   # build and open in Android Studio
 ```
 

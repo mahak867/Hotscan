@@ -18,7 +18,7 @@ export const config = { runtime: 'nodejs', maxDuration: 30 }
 
 const SUPA_URL = process.env.VITE_SUPA_URL || 'https://qptxrvvpbrnklzpxjtfr.supabase.co'
 
-async function verifyRazorpaySignature(body, signature, secret) {
+export async function verifyRazorpaySignature(body, signature, secret) {
   const encoder = new TextEncoder()
   const keyData = encoder.encode(secret)
   const msgData = encoder.encode(body)
@@ -33,7 +33,7 @@ async function verifyRazorpaySignature(body, signature, secret) {
 // character regardless of an early mismatch, accumulating differences
 // with bitwise OR rather than short-circuiting on the first bad char —
 // closing the timing side-channel a plain `===` would leave open.
-function timingSafeEqualHex(a, b) {
+export function timingSafeEqualHex(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string') return false
   if (a.length !== b.length) {
     // Still do a same-cost dummy comparison so mismatched-length requests
