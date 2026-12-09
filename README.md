@@ -46,7 +46,7 @@ flag likely fakes before money changes hands.
 ## How a scan is priced
 
 All pricing rules live in `shared/pricing.js`, imported by both the app and `api/prices.js`
-and covered by `tests/pricing.spec.js`.
+and covered by `tests/unit/pricing.test.js`.
 
 1. The vision model identifies the car. It is not asked for prices.
 2. Rarity is settled from evidence: Premium needs rubber Real Riders or a premium series
@@ -77,7 +77,8 @@ src/
   style.css               Design system (tokens, components, layout)
 android/  ios/            Capacitor native shells
 extension/                Chrome extension (separate from the web build)
-tests/                    Playwright smoke and model-health tests
+tests/unit/               Vitest unit tests (pricing, price DB, fake check, utils, Razorpay)
+tests/*.spec.js           Playwright smoke and model-health tests
 supabase_migration.sql    Database schema and policies
 ```
 
@@ -93,20 +94,25 @@ without them, but scanning and cloud sync stay disabled.
 
 ```bash
 npm run build         # production build
-npm test              # Playwright smoke tests
+npm test              # unit tests (Vitest, offline)
+npm run test:e2e      # Playwright smoke tests against the live site
 npm run cap:android   # build and open in Android Studio
 ```
 
 ## Database
 
-`supabase_migration.sql` is the schema of record.
+`supabase_migration.sql` is the schema of record. It is re-runnable: no section drops a
+table, and running the whole file again on a database that already has it reports no errors
+besides the one noted below. Section 8 used to `drop table if exists listings` and recreate it,
+which deleted every marketplace listing on a re-run; it now renames the old columns in place
+(`user_id` → `seller_id`, `price_inr` → `price`, `phone` → `seller_phone`) and keeps the rows.
 
-> **Do not run the file end to end against a live database.** Section 8 contains
-> `drop table if exists listings`, which is safe only on first setup and destroys
-> marketplace data on any re-run. Apply new sections individually.
+The only statements that delete rows are the retention purges: `scan_logs` older than
+35 days (section 11) and `username_lookups` older than 1 day (section 21).
 
-Sections are numbered and additive. Everything from section 6 onward is idempotent and
-safe to re-apply.
+The file assumes a Supabase project: `auth.users`, `storage.*` and a `profiles` table must
+already exist, and section 27 expects `public.upsert_profile(text, text, text)`, which is not
+defined in this file.
 
 ## Architecture notes
 

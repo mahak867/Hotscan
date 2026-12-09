@@ -67,7 +67,7 @@ async function apifyBootstrap(carName, url, key) {
     captureServerException(e, {tags:{function:'apifyBootstrap'}})
   }
 }
-function getDemand(n) { return isHighDemand(n) ? 'high' : 'medium' }
+export function getDemand(n) { return isHighDemand(n) ? 'high' : 'medium' }
 
 function buildPool() {
   var pool = []
@@ -205,7 +205,7 @@ async function synthesize(carName, rarity, web, community, pool) {
   }
 }
 
-function isAllowedOrigin(origin) {
+export function isAllowedOrigin(origin) {
   if (!origin) return false
   if (ALLOWED_ORIGINS.includes(origin)) return true
   if (origin.endsWith('.vercel.app')) return true

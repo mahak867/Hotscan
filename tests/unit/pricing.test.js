@@ -1,13 +1,14 @@
-// Unit tests for the pricing rules. No browser and no network: these import the
-// same module the app and the price endpoint use.
-import { test, expect } from '@playwright/test'
+// Pricing rules and the paint-chip placeholder. No browser, no network: these
+// import the same module the app and the price endpoint use.
+import { describe, it as test, expect } from 'vitest'
 import {
   MAINLINE_MRP, settleRarity, reconcile, typicalCollector, summarizeReports, reportsFitRarity,
   applyCondition, listingMatchesCar, parseRange, formatRange,
-} from '../shared/pricing.js'
-import { dbLookup } from '../src/pricedb.js'
+} from '../../shared/pricing.js'
+import { dbLookup } from '../../src/pricedb.js'
+import { carPaint, carInitials, paintChip } from '../../src/carart.js'
 
-test.describe('pricing rules', () => {
+describe('pricing rules', () => {
   test('a plastic-wheel Porsche is a mainline car, not Premium', () => {
     const car = { name: 'Porsche 911 GT3 RS', rarity: 'Premium', wheel_type: '10-spoke plastic', series: 'HW Exotics' }
     expect(settleRarity(car)).not.toBe('Premium')
@@ -85,8 +86,7 @@ test.describe('pricing rules', () => {
   })
 })
 
-import { carPaint, carInitials, paintChip } from '../src/carart.js'
-test.describe('paint chip placeholder', () => {
+describe('paint chip placeholder', () => {
   test('initials come from the casting name', () => {
     expect(carInitials('Bone Shaker')).toBe('BS')
     expect(carInitials("'69 Camaro")).toBe('69')

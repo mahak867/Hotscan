@@ -1,5 +1,8 @@
 -- HotScan India — Supabase Migration
 -- Paste this entire file into: Supabase Dashboard -> SQL Editor -> Run
+-- Re-runnable: no section drops a table. The only deletes are the retention
+-- purges in sections 11 and 21 (scan_logs older than 35 days, username_lookups
+-- older than 1 day).
 
 -- 1. scan_logs
 create table if not exists scan_logs (
@@ -8,7 +11,9 @@ create table if not exists scan_logs (
   scanned_at timestamptz not null default now()
 );
 alter table scan_logs enable row level security;
+drop policy if exists "scan_logs_insert" on scan_logs;
 create policy "scan_logs_insert" on scan_logs for insert with check (true);
+drop policy if exists "scan_logs_select" on scan_logs;
 create policy "scan_logs_select" on scan_logs for select using (true);
 create index if not exists idx_scan_logs_at on scan_logs(scanned_at);
 
@@ -20,7 +25,9 @@ create table if not exists referrals (
   created_at       timestamptz not null default now()
 );
 alter table referrals enable row level security;
+drop policy if exists "referrals_insert" on referrals;
 create policy "referrals_insert" on referrals for insert with check (true);
+drop policy if exists "referrals_select" on referrals;
 create policy "referrals_select" on referrals for select using (true);
 create index if not exists idx_referrals_code on referrals(referrer_code);
 
@@ -35,7 +42,9 @@ create table if not exists community_prices (
   created_at timestamptz not null default now()
 );
 alter table community_prices enable row level security;
+drop policy if exists "community_prices_insert" on community_prices;
 create policy "community_prices_insert" on community_prices for insert with check (true);
+drop policy if exists "community_prices_select" on community_prices;
 create policy "community_prices_select" on community_prices for select using (true);
 create index if not exists idx_community_prices_car on community_prices(car_name);
 
@@ -50,7 +59,9 @@ create table if not exists events (
   created_at   timestamptz not null default now()
 );
 alter table events enable row level security;
+drop policy if exists "events_insert" on events;
 create policy "events_insert" on events for insert with check (true);
+drop policy if exists "events_select" on events;
 create policy "events_select" on events for select using (approved = true or auth.uid() = submitted_by);
 
 -- 5. profiles — add missing columns (safe to run even if table exists)
@@ -88,26 +99,30 @@ end $$;
 
 -- Collection: prevent exact duplicates per user+name
 -- (stops same car being uploaded multiple times on repeated syncs)
-create unique index if not exists idx_collection_user_name
-  on collection(user_id, lower(name));
+-- On a fresh database collection does not exist until section 9, which
+-- creates the same index and policies, so skip them here in that case.
+do $$ begin
+  create unique index if not exists idx_collection_user_name
+    on collection(user_id, lower(name));
+exception when undefined_table then null; end $$;
 
 -- Collection: RLS policies
-alter table collection enable row level security;
+do $$ begin alter table collection enable row level security; exception when undefined_table then null; end $$;
 do $$ begin
   create policy "collection_select" on collection for select using (auth.uid() = user_id);
-exception when duplicate_object then null;
+exception when duplicate_object or undefined_table then null;
 end $$;
 do $$ begin
   create policy "collection_insert" on collection for insert with check (auth.uid() = user_id);
-exception when duplicate_object then null;
+exception when duplicate_object or undefined_table then null;
 end $$;
 do $$ begin
   create policy "collection_update" on collection for update using (auth.uid() = user_id);
-exception when duplicate_object then null;
+exception when duplicate_object or undefined_table then null;
 end $$;
 do $$ begin
   create policy "collection_delete" on collection for delete using (auth.uid() = user_id);
-exception when duplicate_object then null;
+exception when duplicate_object or undefined_table then null;
 end $$;
 
 -- ── 7. listings table (marketplace) — CRITICAL: missing, causes stuck loader
@@ -128,22 +143,23 @@ create table if not exists listings (
 alter table listings enable row level security;
 do $$ begin
   create policy "listings_select" on listings for select using (is_active = true);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or undefined_column then null; end $$;
 do $$ begin
   create policy "listings_insert" on listings for insert with check (auth.uid() = user_id);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or undefined_column then null; end $$;
 do $$ begin
   create policy "listings_update" on listings for update using (auth.uid() = user_id);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or undefined_column then null; end $$;
 do $$ begin
   create policy "listings_delete" on listings for delete using (auth.uid() = user_id);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or undefined_column then null; end $$;
 create index if not exists idx_listings_active on listings(is_active, listed_at desc);
 
 -- ── 8. Fix listings table columns to match actual code
--- Drop and recreate with correct column names (run this if table was just created)
-drop table if exists listings;
-create table listings (
+-- Section 7's first version used user_id / price_inr / phone. This used to
+-- "drop table if exists listings" and recreate it, which wiped every listing on
+-- a re-run. It now upgrades the old shape in place and never drops data.
+create table if not exists listings (
   id           uuid primary key default gen_random_uuid(),
   seller_id    uuid references auth.users(id) on delete cascade not null,
   seller_name  text,
@@ -158,10 +174,35 @@ create table listings (
   is_active    boolean default true,
   listed_at    timestamptz default now()
 );
+-- Policies reference the old column names, so drop them before renaming.
+drop policy if exists "listings_select" on listings;
+drop policy if exists "listings_insert" on listings;
+drop policy if exists "listings_update" on listings;
+drop policy if exists "listings_delete" on listings;
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'listings' and column_name = 'user_id')
+     and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'listings' and column_name = 'seller_id') then
+    alter table listings rename column user_id to seller_id;
+  end if;
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'listings' and column_name = 'price_inr')
+     and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'listings' and column_name = 'price') then
+    alter table listings rename column price_inr to price;
+  end if;
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'listings' and column_name = 'phone')
+     and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'listings' and column_name = 'seller_phone') then
+    alter table listings rename column phone to seller_phone;
+  end if;
+end $$;
+alter table listings add column if not exists seller_name text;
+alter table listings add column if not exists seller_phone text;
 alter table listings enable row level security;
+drop policy if exists "listings_select" on listings;
 create policy "listings_select" on listings for select using (is_active = true);
+drop policy if exists "listings_insert" on listings;
 create policy "listings_insert" on listings for insert with check (auth.uid() = seller_id);
+drop policy if exists "listings_update" on listings;
 create policy "listings_update" on listings for update using (auth.uid() = seller_id);
+drop policy if exists "listings_delete" on listings;
 create policy "listings_delete" on listings for delete using (auth.uid() = seller_id);
 create index if not exists idx_listings_active on listings(is_active, listed_at desc);
 
@@ -202,8 +243,10 @@ create index if not exists idx_collection_user_added on collection(user_id, adde
 -- Current policy: auth.uid() = id (can't query when not logged in)
 -- Need: anyone can look up email by username (for login flow only)
 drop policy if exists "prof_sel" on profiles;
+drop policy if exists "prof_sel_own" on profiles;
 create policy "prof_sel_own" on profiles
   for select using (auth.uid() = id);
+drop policy if exists "prof_sel_username_lookup" on profiles;
 create policy "prof_sel_username_lookup" on profiles
   for select using (true);  -- Allow public read for username→email login lookup
 -- Note: profiles only contains email + username + display_name — no sensitive data
@@ -240,6 +283,7 @@ drop policy if exists "prof_sel_public" on profiles;
 drop policy if exists "prof_sel_username_lookup" on profiles;
 drop policy if exists "prof_sel_own" on profiles;
 drop policy if exists "profiles_select" on profiles;
+drop policy if exists "profiles_select_own" on profiles;
 create policy "profiles_select_own" on profiles
   for select using (auth.uid() = id);
 
@@ -250,6 +294,7 @@ create policy "profiles_select_own" on profiles
 -- The WITH CHECK ensures the submitted row cannot change is_pro or
 -- is_developer from their current server-side values.
 drop policy if exists "profiles_update" on profiles;
+drop policy if exists "profiles_update_safe" on profiles;
 create policy "profiles_update_safe" on profiles
   for update
   using (auth.uid() = id)
@@ -267,17 +312,21 @@ create policy "profiles_update_safe" on profiles
 drop policy if exists "listings_select" on listings;
 
 -- Sellers can see all their own listings (inc. phone)
+drop policy if exists "listings_select_own" on listings;
 create policy "listings_select_own" on listings
   for select using (auth.uid() = seller_id);
 
 -- Public can see active listings but NOT seller_phone
 -- (Supabase doesn't support column-level select policies — use a view instead)
+-- On a re-run a later section has already widened this view; keep that one.
+do $view$ begin
 create or replace view public_listings as
   select
     id, seller_name, name, rarity, condition,
     price, city, notes, image_thumb, is_active, listed_at
   from listings
   where is_active = true;
+exception when invalid_table_definition then null; end $view$;
 
 -- Grant anon read on the view only
 grant select on public_listings to anon, authenticated;
@@ -412,6 +461,8 @@ create index if not exists idx_seller_ratings_seller on seller_ratings(seller_id
 
 -- Aggregated reputation, safe to expose publicly: counts and averages only,
 -- no rater identities.
+-- On a re-run a later section has already widened this view; keep that one.
+do $view$ begin
 create or replace view seller_stats as
   select
     l.seller_id,
@@ -423,6 +474,7 @@ create or replace view seller_stats as
   from listings l
   left join seller_ratings r on r.seller_id = l.seller_id
   group by l.seller_id;
+exception when invalid_table_definition then null; end $view$;
 
 grant select on seller_stats to anon, authenticated;
 
