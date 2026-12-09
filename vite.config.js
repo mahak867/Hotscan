@@ -14,6 +14,11 @@ export default defineConfig({
     // has maps attached, and stack traces stay unmapped even after upload.
     __SENTRY_RELEASE__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA || 'dev'),
   },
+  test: {
+    // Unit tests only; tests/*.spec.js are Playwright end-to-end tests.
+    include: ['tests/unit/**/*.test.js'],
+    environment: 'node',
+  },
   plugins: [
     // Only uploads (and requires an auth token) when SENTRY_AUTH_TOKEN is set —
     // safe to leave in for local/PR builds where it's absent, it just no-ops.

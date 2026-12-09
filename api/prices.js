@@ -84,13 +84,13 @@ const HIGH_DEMAND = [
   'super treasure hunt','treasure hunt'
 ]
 
-function getDemand(n) {
+export function getDemand(n) {
   n = (n||'').toLowerCase()
   return HIGH_DEMAND.some(k=>n.includes(k)) ? 'high' : 'medium'
 }
 
 // Parses "200-350", "₹1,200", "150" etc into [low, high] numbers.
-function parseRange(s) {
+export function parseRange(s) {
   if (!s) return null
   var nums = String(s).replace(/[₹,\s]/g,'').match(/\d+(\.\d+)?/g)
   if (!nums || !nums.length) return null
@@ -104,7 +104,7 @@ function parseRange(s) {
 // generous multiple of the rarity band (allows genuine premium pricing
 // through, catches outright hallucination) rather than trusting it blindly.
 // Returns the original string if it doesn't even parse as a number.
-function sanityClamp(aiStr, bandStr, minMult, maxMult) {
+export function sanityClamp(aiStr, bandStr, minMult, maxMult) {
   var ai = parseRange(aiStr), band = parseRange(bandStr)
   if (!ai) return bandStr
   if (!band) return aiStr
@@ -256,7 +256,7 @@ async function synthesize(carName, rarity, web, community, pool) {
   }
 }
 
-function isAllowedOrigin(origin) {
+export function isAllowedOrigin(origin) {
   if (!origin) return false
   if (ALLOWED_ORIGINS.includes(origin)) return true
   if (origin.endsWith('.vercel.app')) return true
