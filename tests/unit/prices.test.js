@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { parseRange, sanityClamp, getDemand, isAllowedOrigin } from '../../api/prices.js'
+import { getDemand, isAllowedOrigin } from '../../api/prices.js'
+// Range parsing and clamping moved to shared/pricing.js, used by both the app and
+// this endpoint; tests/unit/pricing.test.js covers clamping (reconcile).
+import { parseRange } from '../../shared/pricing.js'
 
 describe('parseRange', () => {
   it('parses ranges, single values and rupee/commas', () => {
@@ -12,29 +15,12 @@ describe('parseRange', () => {
   })
 })
 
-describe('sanityClamp', () => {
-  it('keeps a plausible AI price inside the band multiples', () => {
-    expect(sanityClamp('400-900', '200-350', 1, 5)).toBe('400-900')
-  })
-  it('caps hallucinated highs at band ceiling * maxMult', () => {
-    expect(sanityClamp('500-99999', '200-350', 1, 5)).toBe('500-1750')
-  })
-  it('lifts near-zero lows to 30% of the floor', () => {
-    expect(sanityClamp('1-300', '200-350', 1, 5)).toBe('60-300')
-  })
-  it('collapses to a single value when low == high', () => {
-    expect(sanityClamp('100000', '200-350', 1, 2)).toBe('700')
-  })
-  it('falls back sensibly when parsing fails', () => {
-    expect(sanityClamp('unknown', '200-350', 1, 5)).toBe('200-350')
-    expect(sanityClamp('400-900', '', 1, 5)).toBe('400-900')
-  })
-})
-
 describe('getDemand', () => {
-  it('flags known high-demand lines', () => {
-    expect(getDemand('Super Treasure Hunt Nissan')).toBe('high')
+  it('flags known high-demand castings', () => {
+    // Demand is about the casting; the rarity tier already sets the price band.
+    expect(getDemand('Super Treasure Hunt Nissan Skyline')).toBe('high')
     expect(getDemand('Fast Furious Supra')).toBe('high')
+    expect(getDemand('Super Treasure Hunt Rod Squad')).toBe('medium')
     expect(getDemand('Basic Sedan')).toBe('medium')
     expect(getDemand(undefined)).toBe('medium')
   })
