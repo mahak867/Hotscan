@@ -64,7 +64,24 @@ create policy "events_insert" on events for insert with check (true);
 drop policy if exists "events_select" on events;
 create policy "events_select" on events for select using (approved = true or auth.uid() = submitted_by);
 
--- 5. profiles — add missing columns (safe to run even if table exists)
+-- 5. profiles — one row per auth user, keyed by auth.users.id. The client
+-- upserts it on sign-up / first sign-in (onConflict: 'id') and when saving the
+-- WhatsApp number, OLX username or username; api/groq.js and
+-- api/razorpay-webhook.js read and update the Pro columns with the service key.
+-- Created here so the file works on a fresh project; the column adds below
+-- bring an older table up to date.
+create table if not exists profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  username text,
+  display_name text,
+  created_at timestamptz default now()
+);
+alter table profiles enable row level security;
+alter table profiles add column if not exists email text;
+alter table profiles add column if not exists username text;
+alter table profiles add column if not exists created_at timestamptz default now();
+-- Columns added over time (safe to run even if the table exists)
 alter table profiles add column if not exists whatsapp_phone text;
 alter table profiles add column if not exists olx_username text;
 alter table profiles add column if not exists display_name text;
@@ -1008,4 +1025,11 @@ update community_prices
 -- email granted is_pro + is_developer to any profile id the caller chose, and it
 -- could overwrite any user's email. Nothing in the app calls it. Applied to
 -- production 2026-11-06; no privileged profiles other than the owner existed.
-revoke execute on function public.upsert_profile(text, text, text) from public, anon, authenticated;
+-- This file never creates it (recreating it would bring the hole back), so on
+-- a fresh database there is nothing to revoke: only lock it down if present.
+do $$
+begin
+  if to_regprocedure('public.upsert_profile(text, text, text)') is not null then
+    revoke execute on function public.upsert_profile(text, text, text) from public, anon, authenticated;
+  end if;
+end $$;
