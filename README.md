@@ -27,12 +27,13 @@ flag likely fakes before money changes hands.
 ## Stack
 
 - **Frontend** — vanilla JavaScript (ES modules) built with Vite. No framework and no
-  runtime dependency beyond Sentry; ships as a single ~207 KB gzipped bundle.
+  runtime dependency beyond Sentry; ships as a single ~213 KB gzipped bundle. Icons are
+  an inline [Lucide](https://lucide.dev) sprite built by `npm run icons`.
 - **Backend** — Vercel serverless functions in `api/`. Groq is proxied server-side so
   keys never reach the client. The proxy round-robins a key pool, enforces per-IP
   limits, and records scans for quota enforcement.
 - **Data** — Supabase (Postgres, Auth, Storage) with row-level security throughout.
-- **Vision** — Groq, `qwen/qwen3.6-27b`.
+- **Vision** — Groq, `qwen/qwen3.8-27b`.
 - **Native** — Capacitor wraps the same build for Android and iOS.
 - **Monitoring** — Sentry for errors, Plausible for analytics.
 
@@ -42,6 +43,9 @@ flag likely fakes before money changes hands.
 api/                      Serverless functions (Groq proxy, prices, Razorpay webhook)
 src/
   scanner.js              Vision calls; all four scan modes
+  scan/classify.js        Rarity, year and price rules from visible evidence
+  scan/prompts.js         Vision prompts
+  icons.js                Icon helpers for the inline SVG sprite
   collection.js           Collection state, cloud sync, valuation
   marketplace.js          Listings and seller reputation
   auth.js                 Supabase auth, profiles, avatars
@@ -65,6 +69,7 @@ without them, but scanning and cloud sync stay disabled.
 ```bash
 npm run build         # production build
 npm test              # unit tests (Vitest, offline)
+npm run eval:scan     # score real scans against labelled photos (needs GROQ_API_KEY)
 npm run test:e2e      # Playwright smoke tests against the live site
 npm run cap:android   # build and open in Android Studio
 ```
@@ -86,6 +91,16 @@ legacy `public.upsert_profile(text, text, text)` only if that function exists; t
 deliberately does not create it, since nothing in the app calls it.
 
 ## Architecture notes
+
+**Rarity comes from evidence, not brand.** The model reports what it can see (tyre
+type, paint finish, packaging, base material, a TH logo, the printed name) and
+`src/scan/classify.js` decides the tier from that. A Lamborghini on plastic wheels and a
+plastic base is a mainline car, priced like one. Spectraflame paint on rubber tyres with
+no TH logo in view is flagged as a likely Super Treasure Hunt and the user is told where
+to look. A casting year is shown only when it is on a verified list; otherwise the app
+says Unknown rather than guessing. `npm run eval:scan` checks name, rarity, line and year
+against labelled photos in `eval/`.
+
 
 **Scanning is bound by tokens, not requests.** The vision model's ceiling is tokens per
 minute. A batch pays the system prompt once instead of once per photo, which is why

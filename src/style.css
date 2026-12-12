@@ -17,71 +17,60 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Displ
   --ink-gold:#ffd60a;--ink-green:#2dc653;
 }
 /* ── Layout ── */
-/* ── FLOATING DOCK NAV ── */
+/* ── ICONS ── one stroke set everywhere (Lucide), sized by font-size */
+.ic{width:1em;height:1em;flex-shrink:0;vertical-align:-.14em;
+  fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic-lead{margin-right:.4em}
+
+/* ── PHONE TAB BAR ──────────────────────────────────────────────
+   Every destination is visible and labelled. The old dock hid all but
+   the scan button until a touch, so most people never found
+   Collection, Market or Trends on a phone. Desktop uses the sidebar. */
 .nav{
-  position:fixed;bottom:0;left:0;right:0;z-index:200;
-  display:flex;justify-content:center;
-  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+  position:fixed;left:0;right:0;bottom:0;z-index:200;
+  padding:0 10px calc(env(safe-area-inset-bottom,0px) + 10px);
   pointer-events:none;
-  background:none;border:none;
 }
 .nav-dock{
-  display:flex;align-items:center;gap:2px;
-  background:rgba(18,18,20,.88);
-  backdrop-filter:blur(30px) saturate(1.8);
-  -webkit-backdrop-filter:blur(30px) saturate(1.8);
-  border:1px solid rgba(255,255,255,.09);
-  border-radius:26px;
-  padding:7px 10px;
-  pointer-events:all;
-  box-shadow:0 8px 40px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.06) inset;
+  position:relative;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;
+  max-width:460px;margin:0 auto;padding:6px 6px 7px;
+  background:rgba(14,14,18,.86);
+  -webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);
+  border:1px solid rgba(255,255,255,.08);border-radius:24px;
+  box-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);
+  pointer-events:auto;
 }
 .nav-item{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  width:48px;height:48px;border-radius:16px;cursor:pointer;
-  position:relative;transition:all .18s cubic-bezier(.34,1.56,.64,1);
-  color:rgba(255,255,255,.32);background:none;border:none;
-  touch-action:manipulation;-webkit-touch-callout:none;user-select:none;
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  height:50px;border:0;border-radius:16px;background:none;
+  color:var(--text2);font:inherit;font-size:10.5px;font-weight:600;letter-spacing:.01em;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;
+  transition:color .18s ease,transform .15s ease;
 }
-.nav-item:hover{
-  color:rgba(255,255,255,.75);
-  transform:translateY(-2px) scale(1.1);
-  background:rgba(255,255,255,.06);
+.nav-item svg{width:21px;height:21px;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.nav-item:active{transform:scale(.94)}
+.nav-item.active{color:var(--text)}
+.nav-item.active svg{transform:translateY(-1px)}
+.nav-item::after{
+  content:'';position:absolute;top:3px;left:50%;width:18px;height:3px;margin-left:-9px;
+  border-radius:3px;background:var(--red);
+  transform:scaleX(0);opacity:0;transition:transform .2s ease,opacity .2s ease;
 }
-.nav-item.active{
-  color:#fff;background:rgba(255,255,255,.1);
-  transform:translateY(-1px);
+.nav-item.active::after{transform:scaleX(1);opacity:1}
+.nav-scan-btn{color:#fff}
+.nav-scan-btn .nav-scan-disc{
+  display:grid;place-items:center;width:52px;height:52px;margin-top:-22px;border-radius:18px;
+  background:linear-gradient(160deg,#ff3b4e,var(--red));
+  box-shadow:0 8px 22px rgba(200,16,46,.45),inset 0 1px 0 rgba(255,255,255,.25);
+  transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease;
 }
-.nav-item.active::after{
-  content:'';position:absolute;bottom:-5px;left:50%;
-  transform:translateX(-50%);
-  width:4px;height:4px;border-radius:50%;
-  background:var(--red);box-shadow:0 0 6px var(--red);
-}
-.nav-item.nav-scan{
-  background:var(--red);color:#fff;
-  box-shadow:0 4px 16px rgba(200,16,46,.5);
-}
-.nav-item.nav-scan:hover{
-  transform:translateY(-2px) scale(1.07);
-  box-shadow:0 6px 22px rgba(200,16,46,.65);
-}
-.nav-item.nav-scan.active{background:var(--red)}
-.nav-item.nav-scan.active::after{display:none}
-.nav-divider{width:1px;height:26px;background:rgba(255,255,255,.09);margin:0 3px}
-
-/* Tooltip */
-.nav-item::before{
-  content:attr(data-tip);
-  position:absolute;bottom:calc(100% + 10px);left:50%;
-  transform:translateX(-50%) scale(.85);
-  background:rgba(18,18,20,.96);color:#fff;
-  font-size:11px;font-weight:600;padding:4px 9px;border-radius:8px;
-  white-space:nowrap;opacity:0;pointer-events:none;
-  transition:all .14s;border:1px solid rgba(255,255,255,.08);
-}
-.nav-item:hover::before{opacity:1;transform:translateX(-50%) scale(1)}
-
+.nav-scan-btn svg{width:24px;height:24px}
+.nav-scan-btn::after{display:none}
+.nav-scan-btn:active .nav-scan-disc{transform:scale(.92)}
+.nav-scan-btn.active .nav-scan-disc{box-shadow:0 8px 26px rgba(200,16,46,.6),inset 0 1px 0 rgba(255,255,255,.25)}
+.nav-scan-btn .nav-lbl{color:var(--text2)}
+.nav-scan-btn.active .nav-lbl{color:var(--text)}
+.nav-item:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
 /* push page content above fixed nav */
 .page{padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 115px) !important}
@@ -154,7 +143,20 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Displ
 }
 .scan-area.has-img{border-color:var(--border2)}
 .scan-ph{padding:32px 16px;text-align:center}
-.scan-emoji{font-size:40px;margin-bottom:10px;filter:grayscale(.3)}
+.scan-emoji{
+  position:relative;display:grid;place-items:center;width:76px;height:76px;margin:0 auto 14px;
+  border-radius:22px;font-size:34px;color:#fff;overflow:hidden;
+  background:radial-gradient(circle at 50% 30%,rgba(230,57,70,.30),rgba(230,57,70,.06) 72%);
+  border:1px solid rgba(230,57,70,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.scan-emoji .ic{stroke-width:1.6}
+/* a light sweep across the lens, transform and opacity only */
+.scan-emoji::after{
+  content:'';position:absolute;left:12%;right:12%;top:0;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
+  animation:scanSweep 2.8s cubic-bezier(.45,0,.55,1) infinite;
+}
+@keyframes scanSweep{0%{transform:translateY(10px);opacity:0}15%,85%{opacity:1}100%{transform:translateY(64px);opacity:0}}
 .scan-title{font-size:16px;font-weight:700;margin-bottom:6px;color:var(--text)}
 .scan-sub{font-size:12px;color:var(--text2);margin-bottom:20px;line-height:1.6}
 .scan-btns{display:flex;gap:7px;justify-content:center}
@@ -645,9 +647,6 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Displ
 
 /* ── World-class polish ── */
 
-/* Smoother page transitions */
-.page{animation:none}
-.page.active{animation:pageFadeIn .2s ease}
 
 /* Better card hover states */
 .col-item:active{background:var(--surface2);transform:scale(.99)}
@@ -681,8 +680,6 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Displ
   0%,100%{box-shadow:0 2px 14px rgba(230,57,70,.28)}
   50%{box-shadow:0 4px 24px rgba(230,57,70,.52),0 0 0 3px rgba(230,57,70,.06)}
 }
-.analyze-btn:not(:disabled){animation:btnPulse 3s ease-in-out infinite}
-.scan-ph .btn-red{animation:btnPulse 3s ease-in-out infinite}
 
 /* 3. Price tiles — larger tabular numbers */
 .ptile-val{font-size:22px;font-variant-numeric:tabular-nums}
@@ -710,27 +707,17 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Displ
 .analyze-btn.sticky-btn{position:sticky;bottom:calc(env(safe-area-inset-bottom, 0px) + 80px);z-index:50;box-shadow:0 4px 20px rgba(0,0,0,.6)}
 
 /* 10. Toast — already styled in utils.js; adjust bottom for sticky btn clearance */
-#hs-toast{bottom:100px !important}
 
 /* 13. Focus styles for keyboard accessibility */
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
-/* 15. Smoother page transitions (improve existing) */
-.page.active{animation:pageFadeIn .15s ease}
 
 /* Collection value card */
 .val-card{
   background:linear-gradient(135deg,#1a1200 0%,#0d0500 50%,#0a0a0a 100%);
 }
 
-/* Bottom nav active indicator */
-.nav-item.active::before{
-  content:'';display:block;
-  width:20px;height:2px;
-  background:var(--red);
-  border-radius:2px;
-  margin:0 auto 4px;
-}
+
 
 
 /* Better button press feel */
@@ -924,11 +911,12 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Displ
 }
 
 /* ── PAGE TRANSITIONS ── */
-@keyframes pageFadeIn{
-  from{opacity:0;transform:translateY(6px)}
-  to{opacity:1;transform:translateY(0)}
-}
-.page.active{animation:pageFadeIn .22s cubic-bezier(.4,0,.2,1)}
+/* One page transition for the whole app: a short fade with a slight move
+   toward the direction of travel. Transform and opacity only. */
+@keyframes pageIn{from{opacity:0;transform:translate3d(var(--pg-dx,0),6px,0)}to{opacity:1;transform:none}}
+.page.active{animation:pageIn .22s cubic-bezier(.2,.8,.2,1) both}
+.page.active.slide-from-right{--pg-dx:10px}
+.page.active.slide-from-left{--pg-dx:-10px}
 
 /* ── SCROLLBAR (webkit) ── */
 ::-webkit-scrollbar{width:3px;height:3px}
@@ -989,143 +977,8 @@ body{
 }
 
 
-/* ═══════════════════════════════════════════
-   HOTSCAN COLLAPSING DOCK NAV
-   ═══════════════════════════════════════════ */
-.nav{
-  position:fixed;bottom:0;left:0;right:0;z-index:200;
-  display:flex;justify-content:center;align-items:flex-end;
-  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px);
-  pointer-events:none;background:none !important;border:none !important;
-}
-.nav-dock{
-  display:flex;align-items:center;gap:0;
-  background:rgba(12,12,16,.93);
-  backdrop-filter:blur(32px) saturate(1.9);
-  -webkit-backdrop-filter:blur(32px) saturate(1.9);
-  border:1px solid rgba(255,255,255,.1);
-  border-radius:30px;padding:8px 8px;
-  pointer-events:all;overflow:hidden;
-  box-shadow:0 10px 50px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08) inset;
-  transition:gap .38s cubic-bezier(.4,0,.2,1),padding .38s cubic-bezier(.4,0,.2,1);
-  animation:dockUp .45s cubic-bezier(.34,1.56,.64,1) both;
-}
-@keyframes dockUp{from{transform:translateY(90px);opacity:0}to{transform:translateY(0);opacity:1}}
-/* Hover expands all items */
-.nav-dock:hover{ gap:3px; padding:8px 12px; }
-
-/* ALL nav items — collapsed by default */
-.nav-item{
-  position:relative;
-  display:flex;align-items:center;justify-content:center;
-  width:0;height:50px;border-radius:18px;
-  cursor:pointer;outline:none;border:none;
-  color:rgba(255,255,255,0) !important;
-  background:transparent !important;
-  overflow:hidden;flex-shrink:0;opacity:0;
-  transition:
-    width .35s cubic-bezier(.4,0,.2,1),
-    opacity .3s,color .25s,
-    background .2s,
-    transform .22s cubic-bezier(.34,1.56,.64,1);
-  -webkit-tap-highlight-color:transparent;
-  touch-action:manipulation;user-select:none;
-}
-.nav-item svg{
-  flex-shrink:0;min-width:19px;opacity:0;
-  transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .2s;
-}
-
-/* Hover: expand all */
-.nav-dock:hover .nav-item{
-  width:50px;color:rgba(255,255,255,.32) !important;opacity:1;
-}
-.nav-dock:hover .nav-item svg{ opacity:1; }
-.nav-dock:hover .nav-item:hover{
-  color:rgba(255,255,255,.9) !important;
-  background:rgba(255,255,255,.08) !important;
-  transform:translateY(-4px);
-}
-.nav-dock:hover .nav-item:hover svg{ transform:scale(1.15); }
-.nav-dock:hover .nav-item:active{ transform:translateY(-1px) scale(.95) !important; }
-
-/* ACTIVE item — always visible when collapsed */
-.nav-item.active{
-  width:52px !important;height:52px;
-  color:rgba(255,255,255,.95) !important;
-  background:transparent !important;
-  opacity:1 !important;
-  transform:translateY(-1px);
-}
-.nav-item.active svg{ opacity:1 !important; }
-.nav-item.active::after{
-  content:'';position:absolute;bottom:-8px;left:50%;
-  transform:translateX(-50%);
-  width:4px;height:4px;border-radius:50%;
-  background:var(--red);
-  box-shadow:0 0 8px rgba(200,16,46,.9),0 0 18px rgba(200,16,46,.5);
-  animation:dotGlow 2s ease infinite;
-}
-@keyframes dotGlow{
-  0%,100%{box-shadow:0 0 8px rgba(200,16,46,.9),0 0 18px rgba(200,16,46,.5)}
-  50%{box-shadow:0 0 14px rgba(200,16,46,1),0 0 28px rgba(200,16,46,.7)}
-}
-
-/* SCAN button — red styling ONLY, width controlled by active/hover states above */
-.nav-scan-btn{
-  background:var(--red) !important;
-  color:#fff !important;
-  border-radius:20px;
-  box-shadow:0 4px 20px rgba(200,16,46,.55);
-  /* NO opacity:1 here — let active/hover states control visibility */
-}
-/* When scan is active (collapsed state) */
-.nav-scan-btn.active{
-  width:54px !important;height:54px !important;
-  background:var(--red) !important;
-  color:#fff !important;
-  box-shadow:0 4px 20px rgba(200,16,46,.55);
-}
-.nav-scan-btn.active::after{ display:none !important; }
-/* When scan is visible (expanded hover state) */
-.nav-dock:hover .nav-scan-btn{
-  background:var(--red) !important;
-  color:#fff !important;
-  width:54px !important;height:54px !important;
-}
-.nav-dock:hover .nav-scan-btn:hover{
-  background:#c8102e !important;
-  transform:translateY(-5px) !important;
-  box-shadow:0 8px 30px rgba(200,16,46,.75) !important;
-}
-
-/* Divider — hidden when collapsed */
-.nav-divider{
-  width:0;height:28px;flex-shrink:0;margin:0;
-  background:rgba(255,255,255,.12);border-radius:1px;opacity:0;
-  transition:width .35s cubic-bezier(.4,0,.2,1),opacity .3s,margin .35s;
-}
-.nav-dock:hover .nav-divider{ width:1px;opacity:1;margin:0 4px; }
-
-/* Tooltip */
-.nav-item::before{
-  content:attr(data-tip);
-  position:absolute;bottom:calc(100% + 12px);left:50%;
-  transform:translateX(-50%) translateY(4px);
-  background:rgba(12,12,16,.97);color:#fff;
-  font-size:11px;font-weight:600;padding:5px 10px;
-  border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;
-  border:1px solid rgba(255,255,255,.1);
-  transition:opacity .15s .08s,transform .15s .08s;
-}
-.nav-dock:hover .nav-item:hover::before{
-  opacity:1;transform:translateX(-50%) translateY(0);
-}
-
 .nav-icon,.nav-icon-new{ display:none !important; }
 .page{ padding-bottom:115px !important; }
-.page.active{ animation:pgIn .2s ease both; }
-@keyframes pgIn{ from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
 @keyframes hwSlideUp{ from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
 @keyframes hwPulse{ 0%,100%{box-shadow:0 0 0 0 rgba(200,16,46,.35)} 70%{box-shadow:0 0 0 8px transparent} }
 @keyframes hwShimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
@@ -1227,16 +1080,7 @@ body{
 }
 .inv-badge:hover::before,.inv-badge:active::before{opacity:1;transform:translateX(-50%) scale(1)}
 
-/* #20 — Toast type-differentiated left borders */
-.hs-toast-success{border-left:3px solid var(--green) !important}
-.hs-toast-error  {border-left:3px solid var(--red)   !important}
-.hs-toast-info   {border-left:3px solid var(--blue)  !important}
 
-/* #21 — Directional page slide transitions */
-@keyframes pageSlideRight{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
-@keyframes pageSlideLeft {from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
-.page.active.slide-from-right{animation:pageSlideRight .22s cubic-bezier(.4,0,.2,1)}
-.page.active.slide-from-left {animation:pageSlideLeft  .22s cubic-bezier(.4,0,.2,1)}
 
 /* #23 — Version badge in header */
 .version-badge{
@@ -1254,15 +1098,6 @@ body{
     transition-duration:.01ms !important;
   }
 }
-
-/* ── Mobile dock: touch-open mirrors hover state ── */
-.nav-dock.touch-open{ gap:3px; padding:8px 12px; }
-.nav-dock.touch-open .nav-item{ width:46px;opacity:1;color:rgba(255,255,255,.55) !important; }
-.nav-dock.touch-open .nav-item svg{ opacity:.6; }
-.nav-dock.touch-open .nav-item.active{ color:#fff !important;background:rgba(255,255,255,.1) !important; }
-.nav-dock.touch-open .nav-item.active svg{ opacity:1; }
-.nav-dock.touch-open .nav-scan-btn{ background:var(--red) !important;color:#fff !important;width:54px !important;height:54px !important; }
-.nav-dock.touch-open .nav-divider{ width:1px;opacity:1;margin:0 4px; }
 
 /* ── Prevent input zoom on iOS (font-size < 16px triggers zoom) ── */
 input, select, textarea { font-size:16px !important; }
@@ -1537,11 +1372,44 @@ input, select, textarea { font-size:16px !important; }
 
 /* Dock + mode tabs are real <button>s now (keyboard/screen-reader operable).
    Buttons don't inherit font or reset padding by default. */
-.nav-item{padding:0;font:inherit}
+.nav-item{padding:0}
 .mode-tab{font-family:inherit}
 .nav-item:focus-visible,.mode-tab:focus-visible,.hs-sidebar-item:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 /* The dock collapses to the active icon and expands on hover. Expand it for
    keyboard focus too, or Tab lands on zero-width invisible buttons. */
-.nav-dock:has(.nav-item:focus-visible) .nav-item{width:50px;color:rgba(255,255,255,.32) !important;opacity:1}
-.nav-dock:has(.nav-item:focus-visible) .nav-item svg{opacity:1}
-.nav-dock:has(.nav-item:focus-visible) .nav-item:focus-visible{color:rgba(255,255,255,.9) !important}
+
+/* ── TOAST ── */
+.hs-toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:9000;
+  display:flex;align-items:center;gap:8px;max-width:min(88vw,420px);
+  padding:10px 16px 10px 12px;border-radius:14px;
+  font-size:13px;font-weight:600;line-height:1.4;color:var(--text);
+  background:rgba(22,22,26,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.45);
+  pointer-events:none;opacity:0;transform:translate(-50%,10px) scale(.98);
+  transition:opacity .2s ease,transform .22s cubic-bezier(.2,.8,.2,1);
+}
+.hs-toast.in{opacity:1;transform:translate(-50%,0) scale(1)}
+.hs-toast .ic{font-size:17px}
+.hs-toast-success .ic{color:var(--green)}
+.hs-toast-error .ic{color:#ff6b6b}
+.hs-toast-info .ic{color:#7aa2ff}
+@media(min-width:768px){.hs-toast{left:auto;right:24px;top:76px;bottom:auto;transform:translateY(-8px)}.hs-toast.in{transform:none}}
+
+/* ── RESULT REVEAL ── the result's sections rise in one after another */
+@keyframes riseIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+#result.reveal > *{animation:riseIn .32s cubic-bezier(.2,.8,.2,1) both}
+#result.reveal > *:nth-child(2){animation-delay:.04s}
+#result.reveal > *:nth-child(3){animation-delay:.08s}
+#result.reveal > *:nth-child(4){animation-delay:.12s}
+#result.reveal > *:nth-child(5){animation-delay:.16s}
+#result.reveal > *:nth-child(n+6){animation-delay:.2s}
+
+/* ── PRESS FEEDBACK ── */
+.btn-red,.btn-dark,.btn-gold,.ract,.mode-tab,.more-item,.l-btn,.multi-add-btn{transition:transform .14s ease,background-color .18s ease,border-color .18s ease}
+.btn-red:active,.btn-dark:active,.btn-gold:active,.ract:active,.mode-tab:active,.more-item:active,.l-btn:active,.multi-add-btn:active{transform:scale(.97)}
+.more-item:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.more-arr{display:flex;align-items:center;color:var(--text3);font-size:16px}
+.more-ic .ic{font-size:18px}
+.ract .ic{font-size:17px}
+.mode-tab span .ic{font-size:18px}

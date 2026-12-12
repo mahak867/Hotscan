@@ -1,3 +1,4 @@
+import { setIconText, ic, splitIcon } from './icons.js'
 // Strip any accidental ₹ prefix that AI may include in price range strings (e.g. "₹8000-25000" → "8000-25000")
 export function cleanINR(v) { return v ? String(v).replace(/^₹+/, '') : '' }
 // Parse the lower bound of a price range stored in india_collector_inr, safely ignoring ₹ prefix
@@ -77,35 +78,22 @@ export function showToast(msg, type, duration){
   type = type || 'info'; duration = duration || 2800
   var existing = document.getElementById('hs-toast')
   if(existing) existing.remove()
-  // #20 — icon prefix per type
-  var iconMap = {success:'✅ ', error:'❌ ', info:'ℹ️ '}
-  var icon = iconMap[type] || ''
+  // One icon per type, drawn from the icon set. Emoji that callers put at
+  // the start or end of the message are dropped so they don't double up.
+  var iconFor = {success:'circle-check', error:'circle-x', info:'info'}
   var toast = document.createElement('div')
   toast.id = 'hs-toast'
-  toast.className = 'hs-toast-' + type   // #20 — type-based left border via CSS
-  toast.textContent = icon + msg
-  toast.style.cssText = [
-    'position:fixed','bottom:80px','left:50%','transform:translateX(-50%) translateY(20px)',
-    'background:' + (type==='error' ? '#2a0a0a' : type==='success' ? '#0a1a0a' : '#0d0d1e'),
-    'color:' + (type==='error' ? '#ff8080' : type==='success' ? '#80ff90' : '#c0d0ff'),
-    'border:1px solid ' + (type==='error' ? 'rgba(255,80,80,.3)' : type==='success' ? 'rgba(80,255,90,.3)' : 'rgba(42,79,212,.3)'),
-    'padding:10px 18px','border-radius:20px','font-size:13px','font-weight:600',
-    'z-index:9000','max-width:80%','text-align:center',
-    'box-shadow:0 4px 20px rgba(0,0,0,.5)',
-    'transition:all .3s cubic-bezier(.4,0,.2,1)',
-    'pointer-events:none','white-space:normal',
-    'word-break:break-word',
-    'max-width:88vw',
-  ].join(';')
+  toast.className = 'hs-toast hs-toast-' + type
+  toast.setAttribute('role', type === 'error' ? 'alert' : 'status')
+  toast.innerHTML = ic(iconFor[type] || 'info')
+  var text = document.createElement('span')
+  text.textContent = splitIcon(msg).text
+  toast.appendChild(text)
   document.body.appendChild(toast)
-  requestAnimationFrame(function(){
-    toast.style.transform = 'translateX(-50%) translateY(0)'
-    toast.style.opacity = '1'
-  })
+  requestAnimationFrame(function(){ toast.classList.add('in') })
   setTimeout(function(){
-    toast.style.transform = 'translateX(-50%) translateY(20px)'
-    toast.style.opacity = '0'
-    setTimeout(function(){ if(toast.parentNode) toast.remove() }, 300)
+    toast.classList.remove('in')
+    setTimeout(function(){ if(toast.parentNode) toast.remove() }, 250)
   }, duration)
 }
 
@@ -129,7 +117,7 @@ export function hsConfirm(title, message, okLabel, icon) {
     if (titleEl) titleEl.textContent = title || 'Are you sure?'
     if (msgEl)   msgEl.textContent   = message || ''
     if (okBtn)   okBtn.textContent   = okLabel || 'Confirm'
-    if (iconEl)  iconEl.textContent  = icon || '⚠️'
+    if (iconEl)  setIconText(iconEl, icon || '⚠️')
     // Red for destructive, gold for neutral
     var isDestructive = (okLabel || '').toLowerCase().includes('delete') || (okLabel || '').toLowerCase().includes('remove') || (okLabel || '').toLowerCase().includes('clear')
     if (okBtn) okBtn.style.background = isDestructive ? '#e63946' : '#ffd60a'
