@@ -86,8 +86,17 @@ export function verifiedYear(name) {
   // Allow a trailing note in brackets or a leading model year: "'69 Twin Mill",
   // "Porsche 911 GT3 RS (2019 Factory Fresh)".
   const bare = n.replace(/\([^)]*\)/g, '').replace(/^'?\d{2}\s+/, '').replace(/\s+/g, ' ').trim()
-  return VERIFIED_YEARS[bare] || 'Unknown'
+  if (VERIFIED_YEARS[bare]) return VERIFIED_YEARS[bare]
+  // Same words, different punctuation: "Nissan Skyline GT-R R34" is the
+  // "(R34)" casting, "Lamborghini Huracan LP610-4" the "LP 610-4" one.
+  return YEARS_BY_KEY[yearKey(n)] || 'Unknown'
 }
+
+function yearKey(s) {
+  return stripAccents(s).replace(/^'?\d{2}\s+/, '').replace(/[^a-z0-9]+/g, '')
+}
+const YEARS_BY_KEY = {}
+for (const k of Object.keys(VERIFIED_YEARS)) YEARS_BY_KEY[yearKey(k)] = VERIFIED_YEARS[k]
 
 // Decides rarity and line from visible evidence. Returns a new object.
 export function classifyCar(car) {
@@ -113,23 +122,26 @@ export function classifyCar(car) {
     rarity = 'Treasure Hunt'
     reasons.push('TH flame logo visible')
   } else if (ev.tires === 'rubber' && ev.paint === 'spectraflame' &&
-             ev.baseMaterial !== 'metal' && ev.packaging !== 'premium_card' && ev.packaging !== 'box') {
+             ev.packaging !== 'premium_card' && ev.packaging !== 'box') {
     // Spectraflame + rubber on a mainline-style car is the Super Treasure Hunt
-    // recipe; the TH mark is small and often on the side or rear.
+    // recipe; the TH mark is small and often on the side or rear. The base says
+    // nothing here: many Super Treasure Hunts sit on a metal base.
     rarity = 'Super Treasure Hunt'
     d._needsVerification = true
     d._verifyHint = 'Spectraflame paint with rubber tyres usually means a Super Treasure Hunt. Look for a small "TH" on the side or rear to confirm.'
     reasons.push('Spectraflame paint', 'rubber tyres', 'no TH mark visible in this photo')
-  } else if (ev.tires === 'rubber' || ev.baseMaterial === 'metal' ||
-             ev.packaging === 'premium_card' || ev.packaging === 'box') {
+  } else if (ev.tires === 'rubber' || ev.packaging === 'premium_card' || ev.packaging === 'box') {
+    // A metal base alone is not enough: plenty of ₹150 mainline castings have
+    // one. Premium cars are told apart by rubber tyres and their card or box.
     rarity = 'Premium'
     reasons.push(ev.tires === 'rubber' ? 'rubber tyres' : null,
-      ev.baseMaterial === 'metal' ? 'metal base' : null,
+      ev.tires === 'rubber' && ev.baseMaterial === 'metal' ? 'metal base' : null,
       ev.packaging === 'premium_card' || ev.packaging === 'box' ? 'premium packaging' : null)
   } else {
     rarity = (claimed === 'Uncommon' || claimed === 'Rare') ? claimed : 'Common'
     reasons.push(ev.tires === 'plastic' ? 'plastic wheels' : null,
-      ev.baseMaterial === 'plastic' ? 'plastic base' : null)
+      ev.baseMaterial === 'plastic' ? 'plastic base' : null,
+      ev.baseMaterial === 'metal' ? 'metal base with plastic wheels, as on many mainline cars' : null)
     if (RARE_TIERS.indexOf(claimed) > -1) {
       d._verifyHint = 'Priced as a mainline car because no rubber tyres, metal base or premium card is visible. If the tyres are soft rubber, it is a Premium car and worth more.'
     }

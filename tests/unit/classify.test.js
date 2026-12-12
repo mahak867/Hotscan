@@ -103,3 +103,44 @@ describe('prompts', () => {
     expect(multiCarPrompts(1).usr).not.toMatch(/image_index/)
   })
 })
+
+describe('classifyCar: tuned on the first accuracy run (12 Dec 2026)', () => {
+  // The run read 23 of 32 plain mainline cars as Premium. A metal base was
+  // enough to make a car Premium, but many mainline castings have one.
+  it('a metal base with plastic wheels is a mainline car', () => {
+    const d = classifyCar({ name: 'Porsche 911 GT3 RS', rarity: 'Premium', tires: 'plastic',
+      paint_finish: 'enamel', packaging: 'loose', base_material: 'metal' })
+    expect(d.rarity).toBe('Common')
+    expect(d.line).toBe('Mainline')
+    expect(d.rarity_reason).toMatch(/metal base/)
+  })
+
+  it('a metal base with tyres it cannot judge is a mainline car', () => {
+    expect(classifyCar({ name: 'Bone Shaker', tires: 'unclear', base_material: 'metal', packaging: 'loose' }).rarity).toBe('Common')
+  })
+
+  it('Spectraflame and rubber on a metal base is still flagged as a likely Super Treasure Hunt', () => {
+    const d = classifyCar({ name: 'Nissan Skyline GT-R (R34)', tires: 'rubber', paint_finish: 'spectraflame',
+      packaging: 'loose', base_material: 'metal' })
+    expect(d.rarity).toBe('Super Treasure Hunt')
+    expect(d._needsVerification).toBe(true)
+  })
+
+  it('a Spectraflame car on a premium card stays Premium', () => {
+    expect(classifyCar({ name: 'Bone Shaker', tires: 'rubber', paint_finish: 'spectraflame', packaging: 'premium_card' }).rarity).toBe('Premium')
+  })
+
+  it('finds a verified year whatever the punctuation', () => {
+    expect(verifiedYear('Nissan Skyline GT-R R34')).toBe('2002')
+    expect(verifiedYear('Nissan Skyline GTR (R34)')).toBe('2002')
+    expect(verifiedYear('Lamborghini Huracán LP610-4')).toBe('2015')
+    expect(verifiedYear('Nissan Skyline GT-R R33')).toBe('Unknown')
+  })
+
+  it('the prompt tells look-alike tyres and Skyline generations apart', () => {
+    const { sys } = multiCarPrompts(1)
+    expect(sys).toMatch(/only looks like a tyre/)
+    expect(sys).toMatch(/side view never shows the base/i)
+    expect(sys).toMatch(/R34 is short and angular/)
+  })
+})

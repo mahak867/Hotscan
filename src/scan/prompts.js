@@ -7,15 +7,16 @@
 
 const EVIDENCE_RULES = [
   'EVIDENCE — report exactly what you can see, never what a car of this brand usually is:',
-  '- tires: "rubber" only if you can see soft rubber tyres with a sidewall (Real Riders); "plastic" for one-piece plastic wheels; "redline" for a red stripe on the tyre wall; else "unclear".',
+  '- tires: "rubber" only if you can see a separate soft rubber tyre fitted over a metal-look rim, usually with tread or white lettering on the sidewall (Real Riders). Most Hot Wheels have one-piece plastic wheels whose black outer ring only looks like a tyre: that is "plastic". "redline" for a red stripe on the tyre wall. If you cannot tell, "unclear".',
   '- paint_finish: "spectraflame" (deep candy-like translucent metallic over bare metal), "metalflake", "enamel" (solid gloss), "matte", "chrome", "zamac" (bare unpainted metal), or "unclear".',
   '- packaging: "loose", "mainline_card" (standard long blister card), "premium_card" (Car Culture, Premium, Boulevard, Team Transport or similar card or box art), "box", or "unclear".',
-  '- base_material: "metal" or "plastic" only if the base is visible, else "unclear".',
+  '- base_material: "metal" or "plastic" only if the underside of the car is in the photo, else "unclear". A side view never shows the base.',
   '- th_logo_visible: true only if a Treasure Hunt flame logo or a "TH" mark is actually visible on the car or card.',
   '- printed_text: copy any text you can read on the card, sticker or base, verbatim, else "".',
   'Brand never decides rarity: Hot Wheels makes Porsche, Ferrari, Lamborghini, McLaren and Bugatti castings in the cheap mainline too.',
   '',
   'NAME: if printed_text names the car, use that name. Otherwise give the exact casting name you recognise (e.g. "Lamborghini Huracán LP 610-4", not just "Lamborghini"), or "Unknown casting" if unsure.',
+  'Look-alike generations: Nissan Skyline GT-R R32 is boxy with a flat nose and round tail lights; R33 is longer and softer; R34 is short and angular, with sharp rectangular headlights, a deep front bumper with large intakes and an adjustable rear wing. Name the generation you actually see.',
   'casting_year: the year the casting first appeared ONLY if you are certain, else "Unknown".',
   'condition: never "Mint on Card" for a loose car.',
   'fun_fact: one fact you are certain of, else "A popular Hot Wheels die-cast casting." Never invent series names or history.'

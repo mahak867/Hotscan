@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { JSDOM } from 'jsdom'
 import { parseWikiTables } from '../../scripts/lib/wiki-table.mjs'
 import { labelRows, finalise, sizedImageUrl } from '../../scripts/lib/eval-labels.mjs'
-import { nameMatches, seriesMatches, scoreOne, summarise, markdownReport } from '../../scripts/lib/eval-score.mjs'
+import { nameMatches, seriesMatches, scoreOne, summarise, markdownReport, sampleEvenly } from '../../scripts/lib/eval-score.mjs'
 import { bandFor } from '../../src/scan/classify.js'
 
 const html = readFileSync(new URL('./fixtures/wiki-versions.html', import.meta.url), 'utf8')
@@ -104,5 +104,30 @@ describe('scoring', () => {
     expect(sum.fields.series).toMatchObject({ scored: 1, coverage: 0.5 })
     expect(sum.confusion['Super Treasure Hunt']).toEqual({ 'Treasure Hunt': 1 })
     expect(markdownReport(sum, { model: 'm', date: 'd' })).toMatch(/\| Rarity \| 50% \| 2 \|/)
+  })
+})
+
+describe('scorer fixes after the first run', () => {
+  it('a different generation of the same car is a wrong name', () => {
+    expect(nameMatches('Nissan Skyline GT-R (R32)', 'Nissan Skyline GT-R (R34)')).toBe(false)
+    expect(nameMatches('Nissan Skyline GT-R R34', 'Nissan Skyline GT-R (R34)')).toBe(true)
+    expect(nameMatches('Porsche 911 GT2 RS', 'Porsche 911 GT3 RS')).toBe(false)
+    expect(nameMatches('Lamborghini Huracán LP 610-4', 'Lamborghini Huracan LP 610-4')).toBe(true)
+  })
+
+  it('a sample covers every rarity, spaced out, and is the same every time', () => {
+    const items = []
+    for (let i = 0; i < 60; i++) items.push({ id: 'c' + i, rarity: 'Common' })
+    for (let i = 0; i < 20; i++) items.push({ id: 'p' + i, rarity: 'Premium' })
+    for (let i = 0; i < 3; i++) items.push({ id: 's' + i, rarity: 'Super Treasure Hunt' })
+    for (let i = 0; i < 10; i++) items.push({ id: 't' + i, rarity: 'Treasure Hunt' })
+    const s = sampleEvenly(items, 20)
+    expect(s).toHaveLength(20)
+    const count = (r) => s.filter((x) => x.rarity === r).length
+    expect(count('Super Treasure Hunt')).toBe(3)
+    expect(count('Common')).toBeGreaterThanOrEqual(5)
+    expect(s.filter((x) => x.rarity === 'Common').map((x) => x.id)).toContain('c30')
+    expect(sampleEvenly(items, 20)).toEqual(s)
+    expect(sampleEvenly(items, 0)).toHaveLength(items.length)
   })
 })

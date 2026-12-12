@@ -66,7 +66,7 @@ if (imagesDir) {
     const file = join(imagesDir, it.id + '.jpg')
     if (existsSync(file)) { got++; continue }
     try {
-      const r = await fetch(sizedImageUrl(it.image_url), { headers: { 'User-Agent': UA } })
+      const r = await fetch(sizedImageUrl(it.image_url, 640), { headers: { 'User-Agent': UA } })
       if (!r.ok) throw new Error('HTTP ' + r.status)
       writeFileSync(file, Buffer.from(await r.arrayBuffer()))
       got++
