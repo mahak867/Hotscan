@@ -2,6 +2,7 @@ import { state } from './state.js'
 import { escHtml, cleanINR, parseINR, showToast, rcls, hsConfirm, hsPromptPrice, compress, captureException } from './utils.js'
 import { groqText, groqJSON } from './groq.js'
 import { HAIKU_MODEL } from './config.js'
+import { setIconText } from './icons.js'
 
 var _mpFilter = 'all'
 var _mpListings = null
@@ -28,10 +29,10 @@ export function mpMode(tab) {
     if (olxHint) {
       if (state.userProfile && state.userProfile.olx_username) {
         var olxUrl = 'https://www.olx.in/profile/' + encodeURIComponent(state.userProfile.olx_username)
-        olxHint.innerHTML = '🔗 Cross-post to <a href="' + olxUrl + '" target="_blank" rel="noopener noreferrer" style="color:#4cc9f0;font-weight:700">your OLX profile</a> after listing here for 3× more visibility'
+        olxHint.innerHTML = '<svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-link"/></svg>Cross-post to <a href="' + olxUrl + '" target="_blank" rel="noopener noreferrer" style="color:#4cc9f0;font-weight:700">your OLX profile</a> after listing here for 3× more visibility'
         olxHint.style.display = 'block'
       } else {
-        olxHint.innerHTML = '💡 <a onclick="goPage(\'profile\')" style="color:#4cc9f0;cursor:pointer">Link your OLX account</a> to cross-post listings automatically'
+        olxHint.innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lightbulb"/></svg> <a onclick="goPage(\'profile\')" style="color:#4cc9f0;cursor:pointer">Link your OLX account</a> to cross-post listings automatically'
         olxHint.style.display = 'block'
       }
     }
@@ -103,7 +104,7 @@ export function verifiedBadgeHtml(sellerId) {
   if (!s || !s.is_verified_seller) return ''
   return '<span title="3+ completed sales, 3+ buyer ratings, 4.0+ average" ' +
          'style="font-size:9px;font-weight:800;color:#0b0b0b;background:linear-gradient(90deg,#ffd60a,#ffb700);' +
-         'border-radius:20px;padding:1px 6px;white-space:nowrap">✓ VERIFIED</span>'
+         'border-radius:20px;padding:1px 6px;white-space:nowrap"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>VERIFIED</span>'
 }
 
 export function sellerBadgeHtml(sellerId) {
@@ -137,10 +138,10 @@ export function renderListings(arr) {
     // #14 — improved empty buy state
     wrap.innerHTML = [
       '<div class="card" style="text-align:center;padding:24px 18px">',
-      '  <div style="font-size:36px;margin-bottom:10px">🏪</div>',
+      '  <div style="font-size:36px;margin-bottom:10px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-store"/></svg></div>',
       '  <div style="font-size:15px;font-weight:700;margin-bottom:5px">No listings yet</div>',
       '  <div style="font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.6">Be the first collector to list a Hot Wheels for sale!</div>',
-      '  <button class="btn-red" style="padding:11px 22px;border-radius:12px" onclick="mpMode(\'sell\')">💸 List a Car for Sale →</button>',
+      '  <button class="btn-red" style="padding:11px 22px;border-radius:12px" onclick="mpMode(\'sell\')"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-banknote"/></svg>List a Car for Sale →</button>',
       '</div>'
     ].join('')
     return
@@ -166,7 +167,7 @@ export function renderListings(arr) {
     var rv = (l.rarity || 'common').toLowerCase()
     card.style.borderLeft = '3px solid ' + (rarityStripe[rv] || 'var(--border)')
     var thumb = document.createElement('div'); thumb.className = 'listing-thumb'
-    if (l.image_thumb) { var img = document.createElement('img'); img.src = l.image_thumb; img.alt = ''; thumb.appendChild(img) } else thumb.textContent = '🚗'
+    if (l.image_thumb) { var img = document.createElement('img'); img.src = l.image_thumb; img.alt = ''; thumb.appendChild(img) } else setIconText(thumb, '🚗')
     var info = document.createElement('div'); info.style.cssText = 'flex:1;min-width:0'
     var nm = document.createElement('div'); nm.className = 'listing-name'; nm.textContent = l.name
     var meta = document.createElement('div'); meta.className = 'listing-meta'; meta.textContent = (l.rarity||'Common') + ' · ' + (l.condition||'N/A') + ' · ' + l.city + ' · ' + ago
@@ -178,7 +179,7 @@ export function renderListings(arr) {
     var seller = document.createElement('div')
     seller.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;color:var(--text3)'
     var sStat = _sellerStats[l.seller_id]
-    seller.innerHTML = '<span style="cursor:pointer;text-decoration:underline;text-underline-offset:2px">👤 ' + escHtml(l.seller_name || 'Collector') + '</span>' +
+    seller.innerHTML = '<span style="cursor:pointer;text-decoration:underline;text-underline-offset:2px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-user"/></svg> ' + escHtml(l.seller_name || 'Collector') + '</span>' +
       sellerBadgeHtml(l.seller_id) +
       (sStat && Number(sStat.listing_count) > 1 ? '<span style="font-size:10px;color:var(--text3)">· ' + sStat.listing_count + ' listings</span>' : '')
     if (l.seller_id) {
@@ -187,7 +188,7 @@ export function renderListings(arr) {
     info.appendChild(nm); info.appendChild(meta); info.appendChild(priceRow); info.appendChild(seller)
     if (l.notes) { var noteEl = document.createElement('div'); noteEl.style.cssText = 'font-size:11px;color:var(--text2);margin-top:3px;white-space:pre-wrap'; noteEl.textContent = l.notes; info.appendChild(noteEl) }
     var acts = document.createElement('div'); acts.className = 'listing-acts'
-    var waBtn = document.createElement('button'); waBtn.className = 'l-btn l-btn-wa'; waBtn.textContent = '💬 Contact'
+    var waBtn = document.createElement('button'); waBtn.className = 'l-btn l-btn-wa'; setIconText(waBtn, '💬 Contact')
     waBtn.onclick = (function(listing) { return async function() {
       // seller_phone is deliberately absent from public_listings, so reading it
       // off the listing always failed — this button never worked. The number now
@@ -203,7 +204,7 @@ export function renderListings(arr) {
       var msg = 'Hi! I saw your Hot Wheels listing on HotScan India.\nCar: ' + listing.name + '\nAsking price: ₹' + listing.price + '\nIs it still available?'
       window.open('https://wa.me/91' + String(phone).replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), '_blank')
     }})(l)
-    var shBtn = document.createElement('button'); shBtn.className = 'l-btn l-btn-share'; shBtn.textContent = '📤 Share'
+    var shBtn = document.createElement('button'); shBtn.className = 'l-btn l-btn-share'; setIconText(shBtn, '📤 Share')
     shBtn.onclick = (function(listing) { return function() {
       var msg = ['For Sale: ' + listing.name, 'Price: ₹' + listing.price, 'City: ' + listing.city, '', 'Listed on HotScan India — hotscan.in'].join('\n')
       if (navigator.share) { navigator.share({title: 'Hot Wheels for Sale', text: msg}) }
@@ -311,7 +312,7 @@ export async function openSellerSheet(sellerId, sellerName) {
     // The gate is the point: ratings from people who never dealt with the seller
     // are what make a reputation score meaningless.
     rateBox = '<div style="font-size:11px;color:var(--text3);padding:11px;background:var(--surface2);border-radius:10px;margin-bottom:14px;line-height:1.6">' +
-      '🔒 Only buyers who have contacted this seller can leave a rating. Tap <b>Contact</b> on one of their listings first.' +
+      '<svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>Only buyers who have contacted this seller can leave a rating. Tap <b>Contact</b> on one of their listings first.' +
       '</div>'
   } else {
     rateBox =
@@ -319,7 +320,7 @@ export async function openSellerSheet(sellerId, sellerName) {
         '<div style="font-size:12px;font-weight:700;margin-bottom:8px">'+(myRating?'Update your rating':'Rate this seller')+'</div>'+
         '<div id="rate-stars" style="display:flex;gap:6px;margin-bottom:9px">'+
           [1,2,3,4,5].map(function(n){
-            return '<button data-star="'+n+'" style="background:none;border:none;font-size:24px;cursor:pointer;padding:0;line-height:1;color:'+((myRating&&myRating.stars>=n)?'#ffd60a':'var(--text3)')+'">★</button>'
+            return '<button data-star="'+n+'" style="background:none;border:none;font-size:24px;cursor:pointer;padding:0;line-height:1;color:'+((myRating&&myRating.stars>=n)?'#ffd60a':'var(--text3)')+'"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></button>'
           }).join('')+
         '</div>'+
         '<textarea id="rate-review" maxlength="500" placeholder="How was the deal? (optional)" style="width:100%;background:var(--surface3);border:1px solid var(--border2);border-radius:9px;padding:9px;font-size:12px;color:#fff;box-sizing:border-box;resize:vertical;min-height:56px;font-family:inherit">'+escHtml(myRating&&myRating.review?myRating.review:'')+'</textarea>'+
@@ -415,9 +416,9 @@ export async function renderMyListings(arr) {
       row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)'
       var nm = document.createElement('div'); nm.style.cssText = 'flex:1;font-size:13px;font-weight:600'; nm.textContent = l.name
       var px = document.createElement('div'); px.style.cssText = 'font-size:12px;color:var(--text2);flex-shrink:0'; px.textContent = '₹' + Number(l.price).toLocaleString('en-IN')
-      var sold = document.createElement('button'); sold.style.cssText = 'background:none;border:none;color:var(--green);cursor:pointer;font-size:15px;flex-shrink:0'; sold.textContent = '✅'; sold.title = 'Mark as sold'
+      var sold = document.createElement('button'); sold.style.cssText = 'background:none;border:none;color:var(--green);cursor:pointer;font-size:15px;flex-shrink:0'; setIconText(sold, '✅'); sold.title = 'Mark as sold'
       sold.onclick = (function(id, name) { return function() { markListingSold(id, name) } })(l.id, l.name)
-      var del = document.createElement('button'); del.style.cssText = 'background:none;border:none;color:var(--text3);cursor:pointer;font-size:15px;flex-shrink:0'; del.textContent = '🗑'; del.title = 'Remove listing'
+      var del = document.createElement('button'); del.style.cssText = 'background:none;border:none;color:var(--text3);cursor:pointer;font-size:15px;flex-shrink:0'; setIconText(del, '🗑'); del.title = 'Remove listing'
       del.onclick = (function(id) { return function() { deleteListing(id) } })(l.id)
       row.appendChild(nm); row.appendChild(px); row.appendChild(sold); row.appendChild(del)
       wrap.appendChild(row)
@@ -541,7 +542,7 @@ export async function submitListing() {
         var olxHint = document.getElementById('sl-olx-hint')
         if (olxHint) {
           olxHint.style.display = 'block'
-          olxHint.innerHTML = '🚀 <strong>Cross-post to OLX</strong> for 3× more reach — '
+          olxHint.innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-rocket"/></svg> <strong>Cross-post to OLX</strong> for 3× more reach — '
             + '<a href="https://www.olx.in/post-ad/" target="_blank" style="color:#4cc9f0;font-weight:700">Post on OLX now →</a>'
         }
       }, 1200)
@@ -551,13 +552,13 @@ export async function submitListing() {
       btn.disabled = false
       btn.style.background = 'var(--green)'
       btn.style.color = '#000'
-      btn.textContent = '✅ Listed!'
+      setIconText(btn, '✅ Listed!')
       setTimeout(function() { mpMode('buy'); btn.style.background = ''; btn.style.color = '' }, 1500)
     } else {
       mpMode('buy')
     }
   } catch(e) { captureException(e); showToast('Could not save listing — try again', 'error') }
-  finally { if (btn && !_listed) { btn.disabled = false; btn.textContent = '📤 List Now' } }
+  finally { if (btn && !_listed) { btn.disabled = false; setIconText(btn, '📤 List Now') } }
 }
 
 export function quickSell() {
@@ -589,7 +590,7 @@ export function quickSell() {
     var hint = document.getElementById('sl-price-hint')
     var priceEl = document.getElementById('sl-price')
     if (hint && r.india_collector_inr) {
-      hint.textContent = '💡 Collector range: ₹' + r.india_collector_inr + ' · Retail: ₹' + (r.india_retail_inr || '150-200')
+      setIconText(hint, '💡 Collector range: ₹' + r.india_collector_inr + ' · Retail: ₹' + (r.india_retail_inr || '150-200'))
       hint.style.display = 'block'
       // Pre-fill with the lower bound of the collector range
       if (priceEl && !priceEl.value) {
@@ -697,7 +698,7 @@ export async function checkOLX() {
     if (!d) throw new Error('Could not analyse listing')
     document.getElementById('olx-fair-px').textContent = 'Fair: ₹' + (d.fair_price_inr || '?')
     var verdictIcon = {Steal:'🤑', Fair:'👍', 'Slightly High':'🤔', Overpriced:'❌'}[d.verdict] || '❓'
-    document.getElementById('olx-verdict-txt').textContent = verdictIcon + ' ' + (d.verdict || '') + ' — ' + (d.verdict_reason || '')
+    setIconText(document.getElementById('olx-verdict-txt'), verdictIcon + ' ' + (d.verdict || '') + ' — ' + (d.verdict_reason || ''))
     var rows = [
       ['Car', d.car_name],
       ['Rarity', d.rarity],
@@ -711,9 +712,9 @@ export async function checkOLX() {
     var tip = ''
     if (d.buyer_advice) tip += d.buyer_advice
     if (d.red_flags) tip += (tip ? ' ⚠️ ' : '') + d.red_flags
-    document.getElementById('olx-tip').textContent = tip ? '💡 ' + tip : ''
+    setIconText(document.getElementById('olx-tip'), tip ? '💡 ' + tip : '')
     document.getElementById('olx-result-box').style.display = 'block'
     document.getElementById('olx-result-box').scrollIntoView({ behavior: 'smooth', block: 'start' })
   } catch(e) { showToast('Error: ' + e.message, 'error') }
-  finally { if (btn) { btn.disabled = false; btn.textContent = '🔍 Analyse Listing' } }
+  finally { if (btn) { btn.disabled = false; setIconText(btn, '🔍 Analyse Listing') } }
 }

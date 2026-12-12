@@ -2,6 +2,7 @@ import { state } from './state.js'
 import { FREE_SCANS, WA_COMMUNITY, WA_SUPPORT, HUNT_DATA } from './config.js'
 import { escHtml, cleanINR, parseINR, compress, compressThumb, showToast, rcls, ol, sanitize, hsConfirm, captureException, isProActive } from './utils.js'
 import { renderCol, addCarToCollection, fullCloudSync } from './collection.js'
+import { setIconText, ic, EMOJI_ICON } from './icons.js'
 
 // ── Pro helpers ──
 export function getTodayScans() {
@@ -101,17 +102,12 @@ export function goPage(id){
     pg.addEventListener('animationend', function(){ pg.classList.remove('slide-from-right','slide-from-left') }, {once:true})
     _prevPageId = id
   }
-  var ni = document.getElementById('nav-'+id)
+  // Pages without their own tab (Profile, Hunt, Alerts) live under More.
+  var tab = {profile:'more', hunt:'more', alerts:'more'}[id] || id
+  var ni = document.getElementById('nav-'+tab)
   if(ni){
     ni.classList.add('active')
-    ni.setAttribute('aria-current', 'page')
-    var svg = ni.querySelector('svg')
-    if(svg){
-      svg.style.transform = 'scale(1.3)'
-      setTimeout(function(){ svg.style.transform = '' }, 180)
-    }
-    var dock = document.querySelector('.nav-dock')
-    if(dock) dock.blur()
+    if (tab === id) ni.setAttribute('aria-current', 'page')
   }
   if(id === 'profile') renderProfilePage()
   if(id === 'marketplace') window.loadAndRenderListings()
@@ -147,7 +143,7 @@ export function setMode(mode) {
   document.getElementById('err-box').style.display = 'none'
   if (mode === 'deal') {
     document.getElementById('analyze-btn').style.display = 'block'
-    document.getElementById('analyze-btn').textContent = '💰 Check This Deal'
+    setIconText(document.getElementById('analyze-btn'), '💰 Check This Deal')
   }
   // These tips say "Side profile", which is the wrong advice in Fake mode —
   // authenticity is settled by the base, and that panel says so already.
@@ -181,7 +177,7 @@ export async function handleFile(file, mode) {
       state.fakeImg64 = await compress(raw, 1024)
       document.getElementById('analyze-btn').style.display = 'block'
       document.getElementById('analyze-btn').classList.add('sticky-btn')
-      document.getElementById('analyze-btn').textContent = '🕵️ Check If Fake'
+      setIconText(document.getElementById('analyze-btn'), '🕵️ Check If Fake')
     } else {
       document.getElementById('preview-img').src = raw
       document.getElementById('preview-wrap').style.display = 'block'
@@ -191,13 +187,13 @@ export async function handleFile(file, mode) {
       state.imgThumb = await compressThumb(raw)
       document.getElementById('analyze-btn').style.display = 'block'
       document.getElementById('analyze-btn').classList.add('sticky-btn')
-      document.getElementById('analyze-btn').textContent = '🔎 Identify & Get Live Prices'
+      setIconText(document.getElementById('analyze-btn'), '🔎 Identify & Get Live Prices')
     }
     document.getElementById('result').style.display = 'none'
     document.getElementById('deal-result').style.display = 'none'
     document.getElementById('err-box').style.display = 'none'
   } catch(err) {
-    document.getElementById('err-box').textContent = '⚠️ Could not load image. Try again.'
+    setIconText(document.getElementById('err-box'), '⚠️ Could not load image. Try again.')
     document.getElementById('err-box').style.display = 'block'
   }
 }
@@ -249,7 +245,7 @@ export function renderMultiThumbs() {
 
     var x = document.createElement('button')
     x.type = 'button'
-    x.textContent = '✕'
+    setIconText(x, '✕')
     x.title = 'Remove this photo'
     x.setAttribute('aria-label', 'Remove photo ' + (i+1))
     // Always visible, not hover-revealed: this is a phone-first flow and touch
@@ -268,9 +264,9 @@ export function renderMultiThumbs() {
     btn.style.display = 'block'
     // One photo left is a single scan, not a batch — say so rather than
     // offering to "identify all cars" in one picture.
-    btn.textContent = n === 1
+    setIconText(btn, n === 1
       ? '🔎 Identify & Get Live Prices'
-      : '🔎 Identify All Cars (' + n + ' photos)'
+      : '🔎 Identify All Cars (' + n + ' photos)')
   }
   // The rest of the app reads img64/imgThumb for the "current" photo, so it
   // must always track the first remaining image.
@@ -340,7 +336,7 @@ export function setStep(n, s) {
   if (stepEl) stepEl.classList.remove('step-done')
   if (s === 'active') { el.classList.add('active'); el.innerHTML = '<span class="hs-loader-ring" style="width:14px;height:14px;border-width:2px;vertical-align:middle;margin-right:5px"></span>Running...' }
   else if (s === 'done') {
-    el.classList.add('done'); el.textContent = '✓'
+    el.classList.add('done'); setIconText(el, '✓')
     if (stepEl) stepEl.classList.add('step-done')
   }
   else if (s === 'err') { el.classList.add('err'); el.textContent = 'Failed' }
@@ -421,7 +417,7 @@ export function showResult(d) {
     if (d._verifyHint && !d._needsVerification) warnings.push(d._verifyHint)
     if (warnings.length) {
       warnEl.style.cssText = 'margin:8px 0 0;padding:9px 11px;border-radius:9px;background:rgba(255,214,10,.08);border:1px solid rgba(255,214,10,.28);font-size:11.5px;line-height:1.6;color:var(--text2)'
-      warnEl.innerHTML = warnings.map(function(w){ return '⚠️ ' + escHtml(w) }).join('<br>')
+      warnEl.innerHTML = warnings.map(function(w){ return '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg> ' + escHtml(w) }).join('<br>')
       warnEl.style.display = 'block'
     } else {
       warnEl.style.display = 'none'
@@ -430,7 +426,7 @@ export function showResult(d) {
   var rarIcons = {'Super Treasure Hunt':'⭐','Treasure Hunt':'🔥','Error Car':'⚡','Vintage':'🏆','Premium':'💎','Rare':'💫','Uncommon':'🔶'}
   var rb = document.getElementById('r-rar')
   var rarLabel = d.rarity || 'Common'
-  rb.textContent = (rarIcons[rarLabel] ? rarIcons[rarLabel] + ' ' : '') + rarLabel; rb.className = 'rar ' + rcls(d.rarity)
+  setIconText(rb, (rarIcons[rarLabel] ? rarIcons[rarLabel] + ' ' : '') + rarLabel); rb.className = 'rar ' + rcls(d.rarity)
   // Identification is not authentication. This badge used to render whatever
   // is_authentic the model returned — and the prompt's own JSON example set it
   // to true — so a 128px side shot of a VW bus got a green "Authentic". The
@@ -447,7 +443,7 @@ export function showResult(d) {
       var warn = document.createElement('div')
       warn.id = 'r-low-conf-warning'
       warn.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.3);border-radius:8px;margin-top:12px;font-size:12px;color:var(--gold)'
-      warn.innerHTML = '⚠️ <span><strong>Low confidence:</strong> This identification might be uncertain. Please verify the car details match your photo.</span>'
+      warn.innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg> <span><strong>Low confidence:</strong> This identification might be uncertain. Please verify the car details match your photo.</span>'
       document.getElementById('r-dets').parentElement.insertBefore(warn, document.getElementById('r-dets'))
     }
   } else {
@@ -465,7 +461,7 @@ export function showResult(d) {
     }
     // Rewritten on every result: the box is reused across scans, and the old
     // code kept the first car's text when the next car was a different rarity.
-    vnw.innerHTML = '🔍 <span><strong>Please verify:</strong> ' + escHtml(d._verifyHint ||
+    vnw.innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg> <span><strong>Please verify:</strong> ' + escHtml(d._verifyHint ||
       ('This appears to be ' + (d.rarity || 'rare') + '. Check for the distinguishing features before confirming.')) + '</span>'
   } else {
     if (vnw) vnw.remove()
@@ -476,16 +472,16 @@ export function showResult(d) {
   document.getElementById('p4').textContent = d.us_collector_usd ? '$' + d.us_collector_usd : '—'
   var _dqEl = document.getElementById('live-upd')
   if (!d.data_quality || d.data_quality === 'Estimated') {
-    _dqEl.textContent = '⚠️ Estimated — verify on OLX'
+    setIconText(_dqEl, '⚠️ Estimated — verify on OLX')
     _dqEl.style.color = 'var(--gold)'
   } else if (d.data_quality.indexOf('Reference') === 0 || d.data_quality === 'Database') {
-    _dqEl.textContent = '📚 Reference price from built-in catalog — not live. Check OLX for current listings.'
+    setIconText(_dqEl, '📚 Reference price from built-in catalog — not live. Check OLX for current listings.')
     _dqEl.style.color = 'var(--gold)'
   } else if (d.data_quality.indexOf('Community') === 0 || d.data_quality.indexOf('Verified Sale') === 0) {
     // 'Verified Sale' / 'Community Verified' can still arrive from cached scans
     // made before those labels were withdrawn; show them as reports.
     if (d.data_quality.indexOf('Community reports') !== 0) d.data_quality = 'Community reports (unverified)'
-    _dqEl.textContent = '👥 ' + d.data_quality
+    setIconText(_dqEl, '👥 ' + d.data_quality)
     _dqEl.style.color = 'var(--blue)'
   } else {
     // Name where the live price came from, so "Live" is checkable.
@@ -504,7 +500,7 @@ export function showResult(d) {
   })
   var trend = d.price_trend || 'Stable'
   if (trend !== 'Rising' && trend !== 'Falling' && trend !== 'Stable') trend = 'Stable'
-  document.getElementById('trend-ic').textContent = trend === 'Rising' ? '📈' : trend === 'Falling' ? '📉' : '➡️'
+  setIconText(document.getElementById('trend-ic'), trend === 'Rising' ? '📈' : trend === 'Falling' ? '📉' : '➡️')
   document.getElementById('trend-txt').innerHTML = '<span class="' + (trend==='Rising'?'tup':trend==='Falling'?'tdn':'tst') + '">' + escHtml(trend) + '</span>' + (d.price_trend_reason ? ' — ' + escHtml(d.price_trend_reason) : '')
   var ib = document.getElementById('r-inv')
   ib.textContent = (d.investment || 'Medium') + ' Potential'; ib.className = 'inv-badge'
@@ -544,13 +540,16 @@ export function showResult(d) {
       var s = document.createElement('span')
       s.className = 'tag'
       s.style.cssText = 'cursor:pointer;color:var(--blue)'
-      s.textContent = l.label + ' →'
+      setIconText(s, l.label + ' →')
       s.onclick = (function(u) { return function() { ol(u) } })(l.url)
       bl.appendChild(s)
     })
   }
   loadCommunityPrices(d.name)
-  document.getElementById('result').style.display = 'block'
+  var _res = document.getElementById('result')
+  _res.style.display = 'block'
+  // Replay the staggered reveal on every new result.
+  _res.classList.remove('reveal'); void _res.offsetWidth; _res.classList.add('reveal')
   document.getElementById('analyze-btn').style.display = 'none'
   var _sfb = document.getElementById('scan-feedback'); if (_sfb) _sfb.style.display = 'flex'
   setTimeout(function() { document.getElementById('result').scrollIntoView({behavior:'smooth', block:'start'}) }, 100)
@@ -664,16 +663,16 @@ export function renderWantList() {
   var wl = []
   try { wl = JSON.parse(localStorage.getItem('hs_want') || '[]') } catch(e) {}
   if (!wl.length) {
-    el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text2);font-size:13px">No cars on your want list yet. Scan a car and tap ❤️ Want!</div>'
+    el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text2);font-size:13px">No cars on your want list yet. Scan a car and tap <svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-heart"/></svg>Want!</div>'
     return
   }
   el.innerHTML = wl.map(function(w) {
-    var thumb = w.image ? '<img src="' + w.image + '" style="width:40px;height:40px;border-radius:8px;object-fit:cover">' : '<div style="width:40px;height:40px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:18px">🚗</div>'
+    var thumb = w.image ? '<img src="' + w.image + '" style="width:40px;height:40px;border-radius:8px;object-fit:cover">' : '<div style="width:40px;height:40px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:18px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-car-front"/></svg></div>'
     return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">' +
       thumb +
       '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + escHtml(w.name) + '</div>' +
       '<div style="font-size:11px;color:var(--text2)">' + escHtml(w.rarity||'') + ' · ₹' + cleanINR(w.india_retail_inr) + '</div></div>' +
-      '<button onclick="removeFromWantList(' + w.id + ')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px">🗑️</button>' +
+      '<button onclick="removeFromWantList(' + w.id + ')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash-2"/></svg></button>' +
       '</div>'
   }).join('')
 }
@@ -698,7 +697,7 @@ export async function clearAlerts() {
 }
 export function renderAlerts() {
   if (!state.alerts.length) {
-    document.getElementById('alerts-list').innerHTML = '<div class="empty"><div class="empty-icon">🔔</div><div class="empty-t">No alerts yet</div><div class="empty-s">Scan a car and tap "Alert" to watch for deals</div></div>'
+    document.getElementById('alerts-list').innerHTML = '<div class="empty"><div class="empty-icon"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg></div><div class="empty-t">No alerts yet</div><div class="empty-s">Scan a car and tap "Alert" to watch for deals</div></div>'
     return
   }
   var al = document.getElementById('alerts-list'); al.innerHTML = ''
@@ -715,7 +714,7 @@ export function renderAlerts() {
     amzBtn.onclick = (function(n){return function(){ol('https://www.amazon.in/s?k=hot+wheels+'+encodeURIComponent(n||''))}})(a.name)
     links.appendChild(olxBtn); links.appendChild(igBtn); links.appendChild(amzBtn)
     var delBtn = document.createElement('button'); delBtn.style.cssText = 'background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;margin-left:auto'
-    delBtn.textContent = '✕'; delBtn.onclick = (function(id){return function(){delAlert(id)}})(a.id)
+    setIconText(delBtn, '✕'); delBtn.onclick = (function(id){return function(){delAlert(id)}})(a.id)
     var row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start'
     var info = document.createElement('div'); info.appendChild(nm); info.appendChild(meta); info.appendChild(links)
     row.appendChild(info); row.appendChild(delBtn)
@@ -751,7 +750,7 @@ export function showShare() {
   var sci = document.getElementById('sc-img')
   sci.innerHTML = state.imgThumb
     ? '<img src="' + state.imgThumb + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">'
-    : '<span style="font-size:36px">🚗</span>'
+    : '<span style="font-size:36px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-car-front"/></svg></span>'
   document.getElementById('share-modal').classList.add('open')
   document.body.style.overflow = 'hidden'
 }
@@ -919,7 +918,7 @@ export async function renderTrends() {
 
   if (!cars.length) {
     wrap.innerHTML = '<div style="text-align:center;padding:18px 12px;color:var(--text3)">' +
-      '<div style="font-size:24px;margin-bottom:6px">📊</div>' +
+      '<div style="font-size:24px;margin-bottom:6px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chart-column"/></svg></div>' +
       '<div style="font-size:12.5px;font-weight:600;margin-bottom:3px">Not enough data yet</div>' +
       '<div style="font-size:11.5px;line-height:1.6">Submit what you paid after a scan — the more collectors report real prices, the sharper this gets for everyone.</div>' +
       '</div>'
@@ -970,7 +969,7 @@ export async function renderEvents() {
   }
   if (!rows.length) {
     wrap.innerHTML = '<div style="text-align:center;padding:22px 16px;color:var(--text3)">' +
-      '<div style="font-size:26px;margin-bottom:8px">📍</div>' +
+      '<div style="font-size:26px;margin-bottom:8px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-map-pin"/></svg></div>' +
       '<div style="font-size:13px;font-weight:600;margin-bottom:4px">No upcoming meets listed</div>' +
       '<div style="font-size:11.5px;line-height:1.6">Know one? Submit it below and we\'ll list it for every collector.</div>' +
       '</div>'
@@ -984,7 +983,7 @@ export async function renderEvents() {
     return '<div class="event-item">' +
              '<div class="event-date"><div class="event-day">' + day + '</div><div class="event-mon">' + mon + '</div></div>' +
              '<div><div class="event-name">' + escHtml(e.name || '') + '</div>' +
-             '<div class="event-loc">📍 ' + escHtml(e.location || '') + '</div></div>' +
+             '<div class="event-loc"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-map-pin"/></svg> ' + escHtml(e.location || '') + '</div></div>' +
            '</div>'
   }).join('')
 }
@@ -1077,12 +1076,12 @@ export function renderProfilePage() {
   var upEl = document.getElementById('prof-upgrade')
   var sinceEl = document.getElementById('prof-since')
   if (state.userProfile && state.userProfile.is_developer) {
-    planEl.textContent = '👑 Developer — Lifetime Pro'; planEl.className = 'plan-badge plan-dev'
-    upEl.style.display = 'none'; sinceEl.textContent = 'You built this app 🚗'
+    setIconText(planEl, '👑 Developer — Lifetime Pro'); planEl.className = 'plan-badge plan-dev'
+    upEl.style.display = 'none'; setIconText(sinceEl, 'You built this app 🚗')
     // remove upgrade pill if exists
     var oldPill = document.getElementById('prof-upgrade-pill'); if(oldPill) oldPill.remove()
   } else if (isProActive(state.userProfile)) {
-    planEl.textContent = '⭐ Pro Member'; planEl.className = 'plan-badge plan-pro'
+    setIconText(planEl, '⭐ Pro Member'); planEl.className = 'plan-badge plan-pro'
     upEl.style.display = 'none'
     sinceEl.textContent = 'Pro until ' + new Date(state.userProfile.pro_until).toLocaleDateString('en-IN')
     var oldPill2 = document.getElementById('prof-upgrade-pill'); if(oldPill2) oldPill2.remove()
@@ -1094,7 +1093,7 @@ export function renderProfilePage() {
     if (!existPill) {
       var pill = document.createElement('button')
       pill.id = 'prof-upgrade-pill'
-      pill.textContent = '⭐ Upgrade'
+      setIconText(pill, '⭐ Upgrade')
       pill.style.cssText = 'background:rgba(255,214,10,.15);border:1px solid rgba(255,214,10,.35);color:var(--gold);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;margin-left:6px;vertical-align:middle'
       pill.onclick = function(){ window.showProModal() }
       planEl.insertAdjacentElement('afterend', pill)
@@ -1127,7 +1126,7 @@ export function renderProfilePage() {
         var ago = diff<1?'just now':diff<60?diff+'m ago':diff<1440?Math.floor(diff/60)+'h ago':Math.floor(diff/1440)+'d ago'
         var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)'
         var thumb = document.createElement('div'); thumb.style.cssText = 'width:40px;height:40px;border-radius:8px;overflow:hidden;flex-shrink:0;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:18px'
-        if (h.image) { var img=document.createElement('img'); img.src=h.image; img.style.cssText='width:100%;height:100%;object-fit:cover'; thumb.appendChild(img) } else thumb.textContent='🚗'
+        if (h.image) { var img=document.createElement('img'); img.src=h.image; img.style.cssText='width:100%;height:100%;object-fit:cover'; thumb.appendChild(img) } else setIconText(thumb, '🚗')
         var info = document.createElement('div'); info.style.cssText = 'flex:1;min-width:0'
         var nm = document.createElement('div'); nm.style.cssText = 'font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; nm.textContent = h.name||'Unknown'
         var mt = document.createElement('div'); mt.style.cssText = 'font-size:10px;color:var(--text3)'; mt.textContent = (h.rarity||'Common') + ' · ' + ago
@@ -1152,7 +1151,7 @@ export function renderProfilePage() {
       var u = state.userProfile.olx_username
       var profileUrl = 'https://www.olx.in/profile/' + encodeURIComponent(u)
       var searchUrl  = 'https://www.olx.in/items/q-hot+wheels+' + encodeURIComponent(u)
-      olxStatus.innerHTML = '✅ Linked — <a href="' + escHtml(profileUrl) + '" target="_blank" style="color:#4cc9f0;text-decoration:none;font-weight:600">View OLX Profile →</a>'
+      olxStatus.innerHTML = '<svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-circle-check"/></svg>Linked — <a href="' + escHtml(profileUrl) + '" target="_blank" style="color:#4cc9f0;text-decoration:none;font-weight:600">View OLX Profile →</a>'
         + ' &nbsp;<a href="' + escHtml(searchUrl) + '" target="_blank" style="color:#2dc653;text-decoration:none;font-size:12px">Your listings →</a>'
     } else {
       olxStatus.textContent = 'Link your OLX account to speed up selling — shows your profile in deal alerts'
@@ -1175,8 +1174,8 @@ export function renderProfilePage() {
     var _earn = _bd.filter(function(b){try{return b.fn()}catch(e){return false}})
     var _lock = _bd.filter(function(b){try{return !b.fn()}catch(e){return true}})
     _bEl.innerHTML = '<div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Achievements '+_earn.length+'/'+_bd.length+'</div><div style="display:flex;flex-wrap:wrap;gap:8px">'+
-      _earn.map(function(b){return '<div title="'+b.desc+'" style="background:linear-gradient(135deg,rgba(255,214,10,.15),rgba(255,214,10,.05));border:1px solid rgba(255,214,10,.3);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:8px"><span style="font-size:20px">'+b.icon+'</span><div><div style="font-size:12px;font-weight:700">'+b.name+'</div><div style="font-size:10px;color:rgba(255,255,255,.5)">'+b.desc+'</div></div></div>'}).join('')+
-      _lock.map(function(b){return '<div title="'+b.desc+' (locked)" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:8px;opacity:.35;filter:grayscale(1)"><span style="font-size:20px">'+b.icon+'</span><div><div style="font-size:12px;font-weight:700">'+b.name+'</div><div style="font-size:10px;color:rgba(255,255,255,.5)">'+b.desc+'</div></div></div>'}).join('')+
+      _earn.map(function(b){return '<div title="'+b.desc+'" style="background:linear-gradient(135deg,rgba(255,214,10,.15),rgba(255,214,10,.05));border:1px solid rgba(255,214,10,.3);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:8px"><span style="font-size:20px">'+ic(EMOJI_ICON[b.icon]||'star')+'</span><div><div style="font-size:12px;font-weight:700">'+b.name+'</div><div style="font-size:10px;color:rgba(255,255,255,.5)">'+b.desc+'</div></div></div>'}).join('')+
+      _lock.map(function(b){return '<div title="'+b.desc+' (locked)" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:8px;opacity:.35;filter:grayscale(1)"><span style="font-size:20px">'+ic(EMOJI_ICON[b.icon]||'star')+'</span><div><div style="font-size:12px;font-weight:700">'+b.name+'</div><div style="font-size:10px;color:rgba(255,255,255,.5)">'+b.desc+'</div></div></div>'}).join('')+
       '</div>'
   }
 }
@@ -1293,18 +1292,18 @@ export async function saveOLXAccount() {
     var createUrl  = 'https://www.olx.in/post-ad/'
 
     if (olxStatus) {
-      olxStatus.innerHTML = '<div style="color:#2dc653;font-weight:700;margin-bottom:10px">✅ OLX account linked as <strong>' + escHtml(username) + '</strong></div>'
+      olxStatus.innerHTML = '<div style="color:#2dc653;font-weight:700;margin-bottom:10px"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-circle-check"/></svg>OLX account linked as <strong>' + escHtml(username) + '</strong></div>'
         + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
-        + '<a href="' + escHtml(profileUrl) + '" target="_blank" style="background:rgba(45,198,83,.1);border:1px solid rgba(45,198,83,.25);color:#2dc653;border-radius:10px;padding:10px;font-size:12px;font-weight:600;text-decoration:none;text-align:center;display:block">👤 View Profile</a>'
-        + '<a href="' + escHtml(searchUrl) + '" target="_blank" style="background:rgba(76,201,240,.08);border:1px solid rgba(76,201,240,.2);color:#4cc9f0;border-radius:10px;padding:10px;font-size:12px;font-weight:600;text-decoration:none;text-align:center;display:block">🔍 HW Listings</a>'
-        + '<a href="' + escHtml(createUrl) + '" target="_blank" style="background:rgba(230,57,70,.08);border:1px solid rgba(230,57,70,.2);color:#e63946;border-radius:10px;padding:10px;font-size:12px;font-weight:600;text-decoration:none;text-align:center;display:block;grid-column:span 2">📤 Post a Car on OLX →</a>'
+        + '<a href="' + escHtml(profileUrl) + '" target="_blank" style="background:rgba(45,198,83,.1);border:1px solid rgba(45,198,83,.25);color:#2dc653;border-radius:10px;padding:10px;font-size:12px;font-weight:600;text-decoration:none;text-align:center;display:block"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-user"/></svg>View Profile</a>'
+        + '<a href="' + escHtml(searchUrl) + '" target="_blank" style="background:rgba(76,201,240,.08);border:1px solid rgba(76,201,240,.2);color:#4cc9f0;border-radius:10px;padding:10px;font-size:12px;font-weight:600;text-decoration:none;text-align:center;display:block"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>HW Listings</a>'
+        + '<a href="' + escHtml(createUrl) + '" target="_blank" style="background:rgba(230,57,70,.08);border:1px solid rgba(230,57,70,.2);color:#e63946;border-radius:10px;padding:10px;font-size:12px;font-weight:600;text-decoration:none;text-align:center;display:block;grid-column:span 2"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-share"/></svg>Post a Car on OLX →</a>'
         + '</div>'
-        + '<div style="margin-top:10px;font-size:11px;color:var(--text3)">💡 When you list a car in HotScan Marketplace, use "Post on OLX" above to cross-list — this doubles your reach</div>'
+        + '<div style="margin-top:10px;font-size:11px;color:var(--text3)"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-lightbulb"/></svg>When you list a car in HotScan Marketplace, use "Post on OLX" above to cross-list — this doubles your reach</div>'
     }
     showToast('OLX linked ✅ — auto-fills on every sell listing', 'success')
   } catch(e) {
     captureException(e)
-    if (olxStatus) olxStatus.innerHTML = '<span style="color:#e63946">❌ Could not save — ' + escHtml(e.message || 'try again') + '</span>'
+    if (olxStatus) olxStatus.innerHTML = '<span style="color:#e63946"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-circle-x"/></svg>Could not save — ' + escHtml(e.message || 'try again') + '</span>'
     showToast('Could not link OLX — ' + (e.message || 'try again'), 'error')
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Link' }
@@ -1448,7 +1447,7 @@ export async function updateRefUI() {
   var rnk = document.getElementById('ref-rank')
   if (cnt) cnt.textContent = refCount
   if (bon) bon.textContent = refCount * 10
-  if (rnk) rnk.textContent = refCount >= 10 ? '🏆 Top' : refCount >= 5 ? '⭐' : '—'
+  if (rnk) setIconText(rnk, refCount >= 10 ? '🏆 Top' : refCount >= 5 ? '⭐' : '—')
 
   // Handle incoming referral
   var ref = new URLSearchParams(window.location.search).get('ref')
@@ -1552,7 +1551,7 @@ export function updateStreak() {
   else if (streak.last === yesterday) { streak = { count: streak.count + 1, last: today }; localStorage.setItem('hs_streak', JSON.stringify(streak)) }
   else { streak = { count: 1, last: today }; localStorage.setItem('hs_streak', JSON.stringify(streak)) }
   var el = document.getElementById('hdr-streak')
-  if (el && streak.count >= 2) { el.textContent = '🔥 ' + streak.count + ' day streak'; el.style.display = 'inline-flex' }
+  if (el && streak.count >= 2) { setIconText(el, '🔥 ' + streak.count + ' day streak'); el.style.display = 'inline-flex' }
   else if (el) { el.style.display = 'none' }
   return streak.count
 }
