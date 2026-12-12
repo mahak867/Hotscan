@@ -1,0 +1,16 @@
+{
+  "note": "Hot Wheels Wiki pages the scan test set is built from. Casting pages give one car in many versions; Treasure Hunt and Car Culture pages give the rare and premium cases; the mainline list gives everyday cars. Edit this list and rerun `npm run eval:build` to change the set.",
+  "wiki": "https://hotwheels.fandom.com",
+  "sources": [
+    { "page": "Porsche_911_GT3_RS_(2016)", "kind": "casting", "name": "Porsche 911 GT3 RS", "castingYear": "2016" },
+    { "page": "Lamborghini_Huracán_LP_610-4", "kind": "casting", "name": "Lamborghini Huracan LP 610-4", "castingYear": "2015" },
+    { "page": "Nissan_Skyline_GT-R_(R34)", "kind": "casting", "name": "Nissan Skyline GT-R (R34)", "castingYear": "2002" },
+    { "page": "Bone_Shaker", "kind": "casting", "name": "Bone Shaker", "castingYear": "2006", "limit": 25 },
+    { "page": "2022_Treasure_Hunts_Series", "kind": "hunts", "year": 2022 },
+    { "page": "2023_Treasure_Hunts_Series", "kind": "hunts", "year": 2023 },
+    { "page": "2024_Treasure_Hunts_Series", "kind": "hunts", "year": 2024 },
+    { "page": "2023_Car_Culture", "kind": "premium", "year": 2023, "limit": 25 },
+    { "page": "2024_Car_Culture", "kind": "premium", "year": 2024, "limit": 25 },
+    { "page": "List_of_2024_Hot_Wheels", "kind": "mainline", "year": 2024, "limit": 50 }
+  ]
+}

@@ -1,0 +1,71 @@
+name: Scan accuracy
+
+# Builds the labelled test set from the Hot Wheels Wiki and, when the
+# GROQ_API_KEY repository secret is set, scans every photo with the app's own
+# prompt and rarity rules. The report appears on the run's summary page and as
+# an artifact. Run it by hand from the Actions tab, or let it run when the scan
+# code changes.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Scan only the first N photos (0 = all)'
+        required: false
+        default: '0'
+  pull_request:
+    paths:
+      - 'src/scan/**'
+      - 'src/config.js'
+      - 'scripts/scan-eval.mjs'
+      - 'scripts/build-eval-set.mjs'
+      - 'scripts/lib/**'
+      - 'eval/sources.json'
+      - '.github/workflows/scan-eval.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scan-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    name: Build test set and score scans
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Build the labelled test set (100+ photos)
+        run: npm run eval:build
+
+      - name: Score scans
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          LIMIT: ${{ github.event.inputs.limit || '0' }}
+        run: |
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "No GROQ_API_KEY secret, so only the test set was built." | tee -a "$GITHUB_STEP_SUMMARY"
+            node -e "const s=require('./eval/testset.json');console.log(JSON.stringify(s.counts))" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          node scripts/scan-eval.mjs --limit "$LIMIT"
+          cat eval/results/latest.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the test set and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-eval
+          path: |
+            eval/testset.json
+            eval/results/
+          if-no-files-found: ignore
