@@ -92,8 +92,14 @@ var PREMIUM_SERIES = ['car culture', 'boulevard', 'team transport', 'pop culture
   'premium', 'real riders', 'red line club', 'rlc', 'elite 64', 'silver series', 'fast & furious premium', 'hw 1:43']
 export function hasPremiumEvidence(car) {
   if (!car) return false
-  var wheels = String(car.wheel_type || '').toLowerCase()
-  var series = String(car.series || '').toLowerCase()
+  var low = function (v) { return String(v || '').toLowerCase() }
+  // Structured evidence from the vision model (see src/scan/classify.js):
+  // rubber tyres, a metal base or premium packaging.
+  var ev = car._evidence || {}
+  var tires = low(car.tires || ev.tires), base = low(car.base_material || ev.baseMaterial), pack = low(car.packaging || ev.packaging)
+  if (tires === 'rubber' || base === 'metal' || pack === 'premium_card' || pack === 'box') return true
+  var wheels = low(car.wheel_type)
+  var series = low(car.series)
   var rubber = /real ?riders|rubber/.test(wheels) && !/not rubber|no rubber|plastic/.test(wheels)
   return rubber || PREMIUM_SERIES.some(function (s) { return series.indexOf(s) > -1 })
 }

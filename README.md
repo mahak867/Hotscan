@@ -48,9 +48,10 @@ flag likely fakes before money changes hands.
 All pricing rules live in `shared/pricing.js`, imported by both the app and `api/prices.js`
 and covered by `tests/unit/pricing.test.js`.
 
-1. The vision model identifies the car. It is not asked for prices.
-2. Rarity is settled from evidence: Premium needs rubber Real Riders or a premium series
-   card. The brand never decides it.
+1. The vision model names the car and reports physical evidence (tyres, paint, packaging,
+   base, TH logo). It is not asked for rarity or prices (`src/scan/prompts.js`).
+2. Rarity is decided from that evidence in code (`src/scan/classify.js`): Premium needs
+   rubber Real Riders, a metal base or a premium card. The brand never decides it.
 3. Price sources, strongest first: community reports that fit the rarity (3 or more,
    outliers dropped), live Indian listings from a grounded web search, the built-in
    reference table (matched on name and rarity), then the typical range for the rarity.
@@ -102,17 +103,18 @@ npm run cap:android   # build and open in Android Studio
 ## Database
 
 `supabase_migration.sql` is the schema of record. It is re-runnable: no section drops a
-table, and running the whole file again on a database that already has it reports no errors
-besides the one noted below. Section 8 used to `drop table if exists listings` and recreate it,
+table, and running the whole file twice in a row on a fresh database reports no errors. Section 8 used to `drop table if exists listings` and recreate it,
 which deleted every marketplace listing on a re-run; it now renames the old columns in place
 (`user_id` → `seller_id`, `price_inr` → `price`, `phone` → `seller_phone`) and keeps the rows.
 
 The only statements that delete rows are the retention purges: `scan_logs` older than
 35 days (section 11) and `username_lookups` older than 1 day (section 21).
 
-The file assumes a Supabase project: `auth.users`, `storage.*` and a `profiles` table must
-already exist, and section 27 expects `public.upsert_profile(text, text, text)`, which is not
-defined in this file.
+The file assumes a Supabase project: `auth.users`, `auth.uid()` and `storage.*` must already
+exist. It creates `profiles` itself (section 5: one row per auth user, `id` referencing
+`auth.users`) and adds any missing columns to an older table. Section 27 revokes access to the
+legacy `public.upsert_profile(text, text, text)` only if that function exists; the file
+deliberately does not create it, since nothing in the app calls it.
 
 ## Architecture notes
 

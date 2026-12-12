@@ -5,9 +5,15 @@ import { groqVision, groqJSON, parseJSON, proxyHeaders, sessionHeaders } from '.
 import { escHtml, cleanINR, parseINR, rcls, showToast } from './utils.js'
 import { addCarToCollection } from './collection.js'
 import { MAINLINE_MRP, BANDS, settleRarity, reconcile, typicalCollector, retailFor, bandFor, conditionFromScan } from '../shared/pricing.js'
+// Rarity is decided from the evidence the vision model reports (scan/classify.js);
+// prices come from shared/pricing.js, the same rules the price endpoint uses.
+import { classifyCar } from './scan/classify.js'
+import { singleCarPrompts, multiCarPrompts } from './scan/prompts.js'
 
-// Settle a car's rarity from the evidence on it, before it is priced.
-// This replaces applyKnownPremiumOverrides, which relabelled every car with
+// Settle a car's rarity before it is priced. A photo scan has already been
+// through classifyCar (in gateCarQuality); this second pass applies the same
+// evidence rule to name lookups, which have no photo. It replaces
+// applyKnownPremiumOverrides, which relabelled every car with
 // Porsche, Ferrari, Lamborghini, McLaren, Bugatti (and more) in its name as
 // Premium and then overwrote whatever price had been found with ₹1,500-3,500 —
 // including live and community prices. Those brands are some of the most common
@@ -40,74 +46,8 @@ function finalizeCar(car, priceData) {
 }
 
 async function identifyCar(imageData) {
-  var sys = [
-    '🔍 HotScan AI — precise Hot Wheels identifier. VISUAL EVIDENCE ONLY. Never guess or hallucinate.',
-    '',
-    '🚫 ABSOLUTE RULES:',
-    'RULE 1: casting_year MUST come from the verified list below — else return \"Unknown\"',
-    'RULE 2: fun_fact must be 100% certain — else write: \"A popular Hot Wheels die-cast casting.\"',
-    'RULE 3: Default rarity = Common. Only upgrade with VISIBLE physical proof.',
-    'RULE 6: PREMIUM LINE — rarity = Premium ONLY when you can see rubber Real Riders tyres (soft, with tread) or a premium series card (Car Culture, Boulevard, Team Transport, Pop Culture). State which in rarity_reason.',
-    'RULE 7: THE BRAND IS NOT THE LINE — Porsche, Ferrari, Lamborghini, McLaren, Bugatti and Formula 1 cars are sold as ordinary mainline cars with plastic wheels far more often than as Premium. Plastic wheels = mainline, whatever the badge.',
-    'RULE 4: series = Unknown if you cannot read it clearly on card/base. BUT if you can identify the car name, infer the most likely series — e.g. Bone Shaker = Hot Wheels Mainline. Do not infer a premium series from the brand alone.',
-    'RULE 5: Every field must be answerable from what is VISIBLE in the image.',
-    '',
-    '⚠️ FIRST CHECK: Is this a genuine Mattel Hot Wheels die-cast car?',
-    'If NO — return IMMEDIATELY: {\"identified\":false,\"is_hot_wheels\":false,\"reason\":\"<describe what you see>\"}',
-    '',
-    '📅 VERIFIED CASTING YEARS (use EXACTLY — no other years allowed):',
-    '1968: Custom Camaro | Custom Mustang | Custom Firebird | Custom Corvette | Custom Volkswagen | Hot Heap | Python | Silhouette | Beatnik Bandit | Deora | Fleetside | Chaparral 2G',
-    '1969: Volkswagen Beach Bomb | VW Beach Bomb | Twin Mill | 69 Dodge Charger Daytona',
-    '1970: Sand Crab | Snake | Mongoose',
-    '1971: Boss Hoss',
-    '1974: Rodger Dodger',
-    '1994: Dodge Viper RT/10',
-    '1995: Toyota Supra (A80)',
-    '2000: Nissan Skyline GT-R (BNR32)',
-    '2001: Mazda RX-7 | Honda S2000',
-    '2002: Nissan Skyline GT-R (R34)',
-    '2006: Bone Shaker',
-    '2012: Pagani Huayra | Audi Quattro',
-    '2021: 2JZ Swap',
-    'ALL OTHER CASTINGS → casting_year: \"Unknown\"',
-    '',
-    '🔑 IDENTIFICATION STEPS:',
-    'STEP 1 — CASTING: Identify exact model (e.g. \"69 Camaro\" not just \"Camaro\")',
-    'STEP 2 — COLOR: Spectraflame=candy metallic | Matte=flat | Pearl=sheen | Chrome=mirror | Enamel=solid gloss',
-    'STEP 3 — WHEELS: Real Riders=rubber tires with visible tread | 5-Spoke | OH5 | PR5 | MC5 | 10-Spoke',
-    'STEP 4 — RARITY (visible proof required):',
-    '  STH = Spectraflame paint + Real Riders rubber + TH logo ALL visible',
-    '  TH = metalflake/special paint + TH flame logo on card visible',
-    '  Vintage = red stripe on tire wall visible (pre-1977)',
-    '  Default = Common unless VISIBLE evidence says otherwise',
-    'STEP 5 — CONFIDENCE: 90-100% all clear | 70-89% most clear | 50-69% blurry | <50% return identified:false'
-  ].join('\n')
-
-  var usr = [
-    'Examine this image carefully.',
-    'STEP 1: Is this a Mattel Hot Wheels die-cast car? If not, stop and return {"identified":false,"is_hot_wheels":false,"reason":"..."}.',
-    'STEP 2: If yes, identify it with precision. Only describe what you can actually see — do not guess or invent details.',
-    'Return ONLY valid JSON — no explanation, no markdown:',
-    '{"identified":true,"is_hot_wheels":true,',
-    '"confidence":92,',
-    '"name":"EXACT Hot Wheels model name e.g. 69 Dodge Charger Daytona",',
-    '"series":"EXACT series e.g. Hot Wheels 2023 Mainline #142/250",',
-    '"casting_year":"VERIFIED year from list above ONLY, or Unknown — never guess",',
-    '"color":"exact color name e.g. Spectraflame Blue",',
-    '"tampo":"describe every graphic visible e.g. #5 racing number, sponsor logos, flames on hood",',
-    '"wheel_type":"exact wheel type e.g. Real Riders rubber 5-spoke",',
-    '"base_color":"color of the base plate",',
-    '"base_origin":"Malaysia|China|Thailand|Unknown",',
-    '"rarity":"Common|Uncommon|Rare|Treasure Hunt|Super Treasure Hunt|Error Car|Vintage|Premium",',
-    '"rarity_reason":"specific VISIBLE evidence for this rarity rating — e.g. can see TH logo + rubber tires",',
-    '"condition":"Mint on Card (only if the card is visible)|Near Mint|Loose|Good|Fair",',
-    '"investment":"Low|Medium|High|Very High",',
-    '"investment_reason":"specific market reasoning based on this exact casting and rarity",',
-    '"fun_fact":"one VERIFIED fact, certain knowledge only — never invent history",',
-    '"india_insight":"specific Indian collector demand for this car",',
-    '"us_retail_usd":"1.49",',
-    '"us_collector_usd":"5-12"}'
-  ].join('')
+  var pr = singleCarPrompts()
+  var sys = pr.sys, usr = pr.usr
 
   var d = await groqVision(imageData, sys, usr)
   if (!d.identified) {
@@ -146,12 +86,9 @@ export function gateCarQuality(d) {
     d._lowConfidence = true
   }
   d.confidence = confValid ? conf : null
-  // A high-value rarity claimed with no stated visible evidence is exactly the
-  // claim a buyer would act on, so flag it rather than presenting it flatly.
-  if (!d.rarity_reason && (d.rarity === 'Treasure Hunt' || d.rarity === 'Super Treasure Hunt' || d.rarity === 'Error Car')) {
-    d._needsVerification = true
-  }
-  return d
+  // Rarity, line and year are decided from the visible evidence the model
+  // reported, not from its own rarity label (see scan/classify.js).
+  return classifyCar(d)
 }
 
 // Runs every car from a multi-car or batch scan through the same gate the
@@ -188,7 +125,9 @@ async function searchPrices(car) {
       var res = await fetch('/api/prices', {
         method: 'POST', signal: ctrl.signal,
         headers: await sessionHeaders(),
-        body: JSON.stringify({ carName: name, rarity: rarity, castingYear: car.casting_year, wheelType: car.wheel_type, series: car.series })
+        body: JSON.stringify({ carName: name, rarity: rarity, castingYear: car.casting_year, wheelType: car.wheel_type, series: car.series,
+          tires: car.tires || (car._evidence && car._evidence.tires) || '', baseMaterial: car.base_material || (car._evidence && car._evidence.baseMaterial) || '',
+          packaging: car.packaging || (car._evidence && car._evidence.packaging) || '' })
       })
       clearTimeout(t)
       if (res && res.ok) {
@@ -765,88 +704,8 @@ export async function identifyMultipleCars(imageData) {
     return { b64: d.split(',')[1], mime: d.split(';')[0].split(':')[1] }
   })
 
-  var sys = [
-    'You are a Hot Wheels multi-car identification expert.',
-    '',
-    '⚠️ CRITICAL — CHECK FIRST:',
-    'Is this image showing Mattel Hot Wheels die-cast cars?',
-    'If NO Hot Wheels cars are visible, return: {"total_cars_found":0,"is_hot_wheels":false,"scan_notes":"<describe what you actually see>","cars":[]}',
-    'Do NOT invent cars. Do NOT match non-Hot Wheels objects to Hot Wheels castings.',
-    '',
-    'If Hot Wheels cars ARE visible:',
-    '1. Count every die-cast car you can clearly see (do not count blurry or barely-visible items)',
-    '2. Identify EACH car individually based only on what is visible',
-    '3. Never group or generalize — each car gets its own entry',
-    '4. Scan systematically: top-left to bottom-right, or front-to-back',
-    '',
-    'For EACH car identify only what you can clearly see:',
-    '- Exact casting name and model year (say "Unknown casting" if unsure)',
-    '- Color (Spectraflame/metallic = higher value)',
-    '- Wheel type (Real Riders rubber = Premium or TH)',
-    '- Any visible tampo/graphics',
-    '- Rarity: only upgrade from Common if you see CLEAR evidence (e.g. TH logo, rubber tires, redline)',
-    '',
-    'RARITY — only assign elevated rarity when you can clearly see the evidence:',
-    '- Super Treasure Hunt (STH): MUST see Spectraflame paint + rubber tires + TH logo',
-    '- Treasure Hunt (TH): MUST see special paint + TH flame logo',
-    '- Real Riders rubber tires WITHOUT TH = Premium at most',
-    '- Vintage Redline: MUST see red stripe on tires',
-    '- Default to Common unless evidence is clear',
-    '',
-    'RARITY FROM THE CAR ITSELF — no packaging needed:',
-    '- Plastic wheels + enamel paint = Common mainline, whatever the brand',
-    '- Rubber Real Riders tyres (soft, treaded), no TH logo = Premium',
-    '- Real Riders + Spectraflame + TH logo = Super Treasure Hunt',
-    '- Flame-in-circle logo on the car, ordinary paint and plastic wheels = Treasure Hunt',
-    '- Red stripe on the tyre sidewall = Vintage Redline',
-    '',
-    'THE BRAND IS NOT THE LINE: Porsche, Ferrari, Lamborghini, McLaren, Bugatti and Formula 1',
-    'castings are sold as ordinary plastic-wheel mainline cars far more often than as Premium.',
-    'Never mark a car Premium because of its badge.',
-    '',
-    'CONDITION: "Mint on Card" only if the blister card is visible in the photo. A car with no',
-    'card is loose: use "Loose" if it looks clean, "Good" if there are chips or wear.',
-    '',
-    'Do not estimate prices. Prices are looked up separately.'
-  ].concat(multi ? [
-    '',
-    'MULTIPLE PHOTOS — the user sent ' + images.length + ' separate photos, labelled PHOTO 1 through PHOTO ' + images.length + '.',
-    'Treat each photo independently and identify the cars in every one of them.',
-    'A photo containing no Hot Wheels car simply contributes no entries — that does NOT make the whole set invalid.',
-    'Every car entry MUST carry "image_index": the 1-based number of the PHOTO it came from.',
-    'Set is_hot_wheels to false ONLY if none of the photos contain any Hot Wheels car.'
-  ] : []).join('\n')
-
-  var usr = [
-    multi ? 'Examine all ' + images.length + ' photos carefully, one at a time.' : 'Examine this image carefully.',
-    'STEP 1: Are there any Mattel Hot Wheels die-cast cars? If not, return {"total_cars_found":0,"is_hot_wheels":false,"scan_notes":"describe what you see","cars":[]}.',
-    multi
-      ? 'STEP 2: Go through PHOTO 1 to PHOTO ' + images.length + ' in order and identify every Hot Wheels car you can CLEARLY see in each. Do not include partially visible or unidentifiable objects.'
-      : 'STEP 2: Count and identify each Hot Wheels car you can CLEARLY see. Do not include partially visible or unidentifiable objects.',
-    'Only describe what you can actually observe — do not invent details.',
-    'Return ONLY valid JSON:',
-    '{"total_cars_found":N,"is_hot_wheels":true,',
-    '"scan_notes":"brief note about image quality and cars visible",',
-    '"cars":[{',
-    '"car_number":1,',
-    multi ? '"image_index":1,' : '',
-    '"name":"EXACT model name or Unknown casting if unsure",',
-    '"series":"series name and year or Unknown",',
-    '"casting_year":"year first made or Unknown",',
-    '"color":"exact color",',
-    '"tampo":"all visible graphics — or None visible",',
-    '"wheel_type":"exact wheel type",',
-    '"rarity":"Common|Uncommon|Rare|Treasure Hunt|Super Treasure Hunt|Error Car|Vintage|Premium",',
-    '"rarity_reason":"specific VISIBLE evidence — e.g. can see TH logo + rubber tires",',
-    '"condition":"Mint on Card|Near Mint|Very Good|Good",',
-    '"investment":"Low|Medium|High|Very High",',
-    '"investment_reason":"why",',
-    '"us_retail_usd":"1.49",',
-    '"us_collector_usd":"5-12",',
-    '"confidence":80,',
-    '"fun_fact":"one interesting fact about this casting"',
-    '}]}'
-  ].join('')
+  var pr = multiCarPrompts(images.length)
+  var sys = pr.sys, usr = pr.usr
 
   var url2 = state.KEY ? 'https://api.groq.com/openai/v1/chat/completions' : '/api/groq'
   // Was sending no token at all, so the multi-car path skipped the server-side

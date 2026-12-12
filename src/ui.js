@@ -465,7 +465,11 @@ export function showResult(d) {
     var warnings = []
     if (!hasConf) warnings.push('The AI did not report how sure it is about this identification.')
     else if (d._lowConfidence || conf < 75) warnings.push('Low confidence (' + conf + '%) — check the casting name against the base before trusting the price.')
-    if (d._needsVerification) warnings.push('This rarity was claimed without stating visible evidence. Verify the TH logo and wheels yourself before paying a premium.')
+    // classify.js explains each doubtful call in _verifyHint (Spectraflame and
+    // rubber with no TH mark in view, a rare claim priced as mainline). This one
+    // box replaces the separate verify banner, so the hint always shows here.
+    if (d._verifyHint) warnings.push(d._verifyHint)
+    else if (d._needsVerification) warnings.push('This rarity was claimed without visible evidence. Check the TH logo and wheels yourself before paying a premium.')
     if (warnings.length) {
       warnEl.style.cssText = 'padding:11px 13px;border-radius:12px;background:rgba(247,201,72,.08);border:1px solid rgba(247,201,72,.28);font-size:13px;line-height:1.55;color:var(--text2)'
       warnEl.innerHTML = warnings.map(function(w){ return escHtml(w) }).join('<br>')

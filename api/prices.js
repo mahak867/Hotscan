@@ -351,7 +351,9 @@ async function handleRequest(req) {
   if (web) delete web._sources
   // The rarity the scanner sent is settled by the same evidence rules the app
   // uses; the request may also carry the wheel type and series for that.
-  var car = { name: carName, rarity: rarity||'Common', wheel_type: body.wheelType||'', series: body.series||'' }
+  var str = function (v) { return typeof v === 'string' ? v.slice(0, 40) : '' }
+  var car = { name: carName, rarity: rarity||'Common', wheel_type: str(body.wheelType), series: str(body.series),
+    tires: str(body.tires), base_material: str(body.baseMaterial), packaging: str(body.packaging) }
   rarity = settleRarity(car)
   car.rarity = rarity
   var band=bandFor(rarity)
