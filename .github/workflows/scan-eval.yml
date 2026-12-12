@@ -49,7 +49,8 @@ jobs:
 
       - name: Score scans
         env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # GitHub stores secret names in upper case; accept the numbered fallbacks too.
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ_API_KEY_2 || secrets.GROQ_AP_KEY_2 }}
           LIMIT: ${{ github.event.inputs.limit || '0' }}
         run: |
           if [ -z "$GROQ_API_KEY" ]; then
