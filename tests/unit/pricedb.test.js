@@ -19,11 +19,18 @@ describe('dbLookup', () => {
     expect(dbLookup('Truck')).toBeNull()
     expect(dbLookup('Zzzzzz unknown casting')).toBeNull()
   })
-  it('formats rows with provenance and derived copy', () => {
-    const r = dbLookup('Custom Camaro')
-    expect(r).toMatchObject({ india_retail_inr: '₹3000-6000', price_trend: 'Rising', demand: 'high', _dbHit: true })
+  it('formats rows with provenance, and claims no trend it cannot support', () => {
+    const r = dbLookup('Custom Camaro', 'Vintage')
+    expect(r).toMatchObject({ india_retail_inr: '₹3000-6000', price_trend: 'Stable', demand: 'high', _dbHit: true })
     expect(r.data_quality).toMatch(/not live/)
-    expect(r.price_trend_reason).toBe('Growing collector demand in India')
+    expect(r.price_trend_reason).toBe('')
+  })
+  it('only answers for the rarity the row describes', () => {
+    // Redline rows are for vintage cars; a modern mainline of the same name is not one.
+    expect(dbLookup('Custom Camaro')).toBeNull()
+    expect(dbLookup('Twin Mill', 'Common')).toBeNull()
+    expect(dbLookup('Twin Mill', 'Vintage')).not.toBeNull()
+    expect(dbLookup('Bone Shaker', 'Super Treasure Hunt')).toBeNull()
   })
   it('every row has six fields with a known trend and demand', () => {
     for (const [k, row] of Object.entries(DB)) {
