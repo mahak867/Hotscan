@@ -6,6 +6,7 @@ import { escHtml, cleanINR, parseINR, rcls, showToast } from './utils.js'
 import { addCarToCollection } from './collection.js'
 import { classifyCar, reconcilePrice, bandFor } from './scan/classify.js'
 import { singleCarPrompts, multiCarPrompts } from './scan/prompts.js'
+import { setIconText } from './icons.js'
 
 async function identifyCar(imageData) {
   var pr = singleCarPrompts()
@@ -260,26 +261,26 @@ export async function analyzePhoto() {
       // The guest trial is spent. This is the conversion moment, so make the
       // next step a button rather than an error message to read.
       document.getElementById('err-box').innerHTML =
-        '🚗 <strong>That\'s your free scans used.</strong><br>' +
+        '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-car-front"/></svg> <strong>That\'s your free scans used.</strong><br>' +
         '<span style="font-size:12px;color:var(--text2)">Create a free account to keep scanning — ' +
         'you also get a synced collection and live valuation.</span><br>' +
         '<button onclick="openAuth()" style="margin-top:9px;background:linear-gradient(90deg,#e63946,#ff6b35);color:#fff;border:none;padding:8px 20px;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer">Create free account →</button>'
       document.getElementById('err-box').style.cssText = 'display:block;background:#12080a;border:1px solid rgba(230,57,70,.4);color:var(--text);border-radius:12px;padding:14px;margin-bottom:11px;font-size:13px;line-height:1.7'
     } else if (isRateLimit) {
-      document.getElementById('err-box').innerHTML = '⚡ <strong>Shared scan limit reached.</strong><br><span style="font-size:12px;color:#cc9900">Add your own free key at <a href="https://console.groq.com" target="_blank" style="color:#ffd60a">console.groq.com</a> for unlimited personal access, or upgrade to Pro.</span><br><button onclick="startPayment(this)" style="margin-top:8px;background:linear-gradient(90deg,#e63946,#ffd60a);color:#000;border:none;padding:6px 16px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer">⭐ Get Pro — ₹99/month</button>'
+      document.getElementById('err-box').innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-zap"/></svg> <strong>Shared scan limit reached.</strong><br><span style="font-size:12px;color:#cc9900">Add your own free key at <a href="https://console.groq.com" target="_blank" style="color:#ffd60a">console.groq.com</a> for unlimited personal access, or upgrade to Pro.</span><br><button onclick="startPayment(this)" style="margin-top:8px;background:linear-gradient(90deg,#e63946,#ffd60a);color:#000;border:none;padding:6px 16px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-star"/></svg>Get Pro — ₹99/month</button>'
       document.getElementById('err-box').style.cssText = 'display:block;background:#1a1000;border:1px solid rgba(255,214,10,.4);color:var(--gold);border-radius:12px;padding:14px;margin-bottom:11px;font-size:13px;line-height:1.7'
     } else {
       var eb = document.getElementById('err-box')
       eb.textContent = ''
-      eb.appendChild(document.createTextNode('⚠️ ' + (err.message || '')))
+      eb.appendChild(document.createTextNode(err.message || ''))
       var hintDiv = document.createElement('div')
       hintDiv.style.cssText = 'margin-top:5px;font-size:11px;color:#cc5555'
-      hintDiv.textContent = '📸 Tips: bright light · white surface · clear side view'
+      setIconText(hintDiv, '📸 Tips: bright light · white surface · clear side view')
       eb.appendChild(hintDiv)
       eb.style.cssText = 'display:block;background:#180808;border:1px solid #4a1a1a;color:#ff8080'
     }
   } finally {
-    btn.disabled = false; btn.textContent = '🔎 Identify & Get Live Prices'
+    btn.disabled = false; setIconText(btn, '🔎 Identify & Get Live Prices')
     document.getElementById('pipeline').style.display = 'none'
     var skelF = document.getElementById('result-skeleton'); if (skelF) skelF.style.display = 'none'
   }
@@ -351,7 +352,7 @@ export async function analyzeDeal() {
     }
     var c = cfg[d.verdict] || cfg['Fair Price']
     document.getElementById('deal-verdict-area').className = 'deal-verdict ' + c.cls
-    document.getElementById('dv-icon').textContent = c.icon
+    setIconText(document.getElementById('dv-icon'), c.icon)
     document.getElementById('dv-label').textContent = d.verdict
     var sub = d.verdict_reason || ''
     if (d.confidence && d.confidence !== 'High') sub += (sub ? ' ' : '') + '(Price confidence: ' + d.confidence + ')'
@@ -367,23 +368,23 @@ export async function analyzeDeal() {
     document.getElementById('deal-rows').innerHTML = rows.map(function(r) {
       return '<div class="deal-row"><span class="deal-k">' + escHtml(String(r[0])) + '</span><span class="deal-v">' + escHtml(String(r[1])) + '</span></div>'
     }).join('')
-    if (d.suggestion) document.getElementById('deal-tip').textContent = '💡 ' + d.suggestion
+    if (d.suggestion) setIconText(document.getElementById('deal-tip'), '💡 ' + d.suggestion)
     var dealLinks = document.getElementById('deal-quick-links')
     if (dealLinks) {
       var olxQ = encodeURIComponent('hot wheels ' + carName)
-      dealLinks.innerHTML = '<a href="https://www.olx.in/items/q-'+olxQ+'" target="_blank" rel="noopener noreferrer" style="flex:1;text-align:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600">💸 OLX India</a>' +
-        '<a href="https://www.instagram.com/explore/tags/hotwheelsindiasale" target="_blank" rel="noopener noreferrer" style="flex:1;text-align:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600">📸 Instagram</a>' +
-        '<a href="https://www.maido.in/search?q='+encodeURIComponent(carName)+'" target="_blank" rel="noopener noreferrer" style="flex:1;text-align:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600">🏪 Maido</a>'
+      dealLinks.innerHTML = '<a href="https://www.olx.in/items/q-'+olxQ+'" target="_blank" rel="noopener noreferrer" style="flex:1;text-align:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-banknote"/></svg>OLX India</a>' +
+        '<a href="https://www.instagram.com/explore/tags/hotwheelsindiasale" target="_blank" rel="noopener noreferrer" style="flex:1;text-align:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-camera"/></svg>Instagram</a>' +
+        '<a href="https://www.maido.in/search?q='+encodeURIComponent(carName)+'" target="_blank" rel="noopener noreferrer" style="flex:1;text-align:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-store"/></svg>Maido</a>'
       dealLinks.style.display = 'flex'
     }
     document.getElementById('deal-result').style.display = 'block'
     document.getElementById('deal-result').scrollIntoView({behavior:'smooth', block:'start'})
   } catch(err) {
     window.stopTimer()
-    document.getElementById('err-box').textContent = '⚠️ ' + err.message
+    setIconText(document.getElementById('err-box'), '⚠️ ' + err.message)
     document.getElementById('err-box').style.display = 'block'
   } finally {
-    btn.disabled = false; btn.textContent = '💰 Check This Deal'
+    btn.disabled = false; setIconText(btn, '💰 Check This Deal')
   }
 }
 
@@ -508,7 +509,7 @@ export async function analyzeFake() {
       'Cannot Determine':'❓','Uncertain':'🤔',
       'Likely Fake':'⚠️','Definitely Fake':'🚫'
     }
-    document.getElementById('dv-icon').textContent = iconMap[d.verdict] || '❓'
+    setIconText(document.getElementById('dv-icon'), iconMap[d.verdict] || '❓')
     document.getElementById('dv-label').textContent = d.verdict
     // The 0-100 "Authenticity Score" is gone. The model invented that number
     // with nothing to calibrate it against, and rendering it as a coloured
@@ -517,7 +518,7 @@ export async function analyzeFake() {
     // carries the confidence; a fake precision number only adds false comfort.
     var qualNote = d.image_quality ? 'Image quality: ' + d.image_quality : ''
     var baseNote = !d._baseConfirmed
-      ? '<div style="font-size:12px;color:var(--gold);margin-bottom:4px">📸 Base not visible — re-shoot the underside for a firmer answer</div>'
+      ? '<div style="font-size:12px;color:var(--gold);margin-bottom:4px"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-camera"/></svg>Base not visible — re-shoot the underside for a firmer answer</div>'
       : ''
     document.getElementById('dv-sub').innerHTML =
       baseNote + (qualNote ? '<span style="font-size:12px;color:#888">'+escHtml(qualNote)+'</span>' : '')
@@ -525,26 +526,26 @@ export async function analyzeFake() {
     var goodSigns = d.good_signs
     var redFlags = d.red_flags
     var featChecked = d.features_checked
-    if (featChecked.length) rows.push(['🔍 Checked', featChecked.join(' · ')])
-    if (goodSigns.length) rows.push(['✓ Genuine markers', goodSigns.join(' · ')])
-    if (redFlags.length) rows.push(['⚠️ Red flags', redFlags.join(' · ')])
-    if (!goodSigns.length && !redFlags.length) rows.push(['ℹ️ Note', 'Could not clearly see enough markers to give a definitive verdict.'])
-    if (d.india_fake_note) rows.push(['🇮🇳 India note', d.india_fake_note])
+    if (featChecked.length) rows.push(['Checked', featChecked.join(' · ')])
+    if (goodSigns.length) rows.push(['Genuine markers', goodSigns.join(' · ')])
+    if (redFlags.length) rows.push(['Red flags', redFlags.join(' · ')])
+    if (!goodSigns.length && !redFlags.length) rows.push(['Note', 'Could not clearly see enough markers to give a definitive verdict.'])
+    if (d.india_fake_note) rows.push(['India note', d.india_fake_note])
     // Every other estimate in the app is disclaimed; this one carries the
     // highest stakes and carried none. Say plainly that it is not proof.
-    rows.push(['⚠️ Not proof', 'This is an AI opinion from one photo, not an authentication. For an expensive car, check the base text and casting against a known-genuine example before paying.'])
+    rows.push(['Not proof', 'This is an AI opinion from one photo, not an authentication. For an expensive car, check the base text and casting against a known-genuine example before paying.'])
     document.getElementById('deal-rows').innerHTML = rows.map(function(r) {
       return '<div class="deal-row" style="flex-direction:column;gap:3px"><span class="deal-k">' + escHtml(String(r[0])) + '</span><span class="deal-v" style="text-align:left;font-weight:400;color:#ccc">' + escHtml(String(r[1])) + '</span></div>'
     }).join('')
-    if (d.recommendation) document.getElementById('deal-tip').textContent = '💡 ' + d.recommendation
+    if (d.recommendation) setIconText(document.getElementById('deal-tip'), '💡 ' + d.recommendation)
     document.getElementById('deal-result').style.display = 'block'
     document.getElementById('deal-result').scrollIntoView({behavior:'smooth', block:'start'})
   } catch(err) {
     window.stopTimer()
-    document.getElementById('err-box').textContent = '⚠️ ' + err.message
+    setIconText(document.getElementById('err-box'), '⚠️ ' + err.message)
     document.getElementById('err-box').style.display = 'block'
   } finally {
-    btn.disabled = false; btn.textContent = '🕵️ Check If Fake'
+    btn.disabled = false; setIconText(btn, '🕵️ Check If Fake')
   }
 }
 
@@ -605,7 +606,7 @@ export async function scanBarcode() {
     window.showResult(d)
   } catch(err) {
     window.stopTimer()
-    document.getElementById('err-box').textContent = '⚠️ ' + err.message
+    setIconText(document.getElementById('err-box'), '⚠️ ' + err.message)
     document.getElementById('err-box').style.display = 'block'
   }
 }
@@ -874,11 +875,11 @@ export async function analyzeMultiPhoto() {
     var eb2 = document.getElementById('err-box')
     // Say what actually went wrong. "Try again" is the wrong advice for a rate
     // limit — retrying immediately is what keeps the pool drained.
-    eb2.textContent = '⚠️ ' + (err.message || 'Scan failed — try again')
+    setIconText(eb2, '⚠️ ' + (err.message || 'Scan failed — try again'))
     eb2.style.display = 'block'
     window.showToast(err.message || 'Scan failed — try again', 'error')
   } finally {
-    btn.disabled = false; btn.textContent = '🔎 Identify All Cars (' + state.multiImages.length + ' photos)'
+    btn.disabled = false; setIconText(btn, '🔎 Identify All Cars (' + state.multiImages.length + ' photos)')
     document.getElementById('pipeline').style.display = 'none'
   }
 }
@@ -903,7 +904,7 @@ export function showMultiResults(cars, failedCount, failMsg, rejectedCount) {
   var header = document.createElement('div')
   header.className = 'multi-results-header'
   header.style.cssText = 'padding:14px 14px 0'
-  header.innerHTML = '<span style="font-size:20px">🚗</span><span>' + cars.length + ' car' + (cars.length===1?'':'s') + ' identified</span>'
+  header.innerHTML = '<span style="font-size:20px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-car-front"/></svg></span><span>' + cars.length + ' car' + (cars.length===1?'':'s') + ' identified</span>'
   resultEl.appendChild(header)
 
   if (failedCount > 0) {
@@ -914,14 +915,14 @@ export function showMultiResults(cars, failedCount, failMsg, rejectedCount) {
     // nothing in them.
     var warn = document.createElement('div')
     warn.style.cssText = 'margin:10px 14px 0;padding:10px 12px;background:rgba(255,214,10,.08);border:1px solid rgba(255,214,10,.25);border-radius:10px;font-size:12px;color:var(--gold)'
-    warn.textContent = '⚠️ ' + failedCount + ' photo' + (failedCount===1?'':'s') + " couldn't be processed (AI was busy) — try scanning " + (failedCount===1?'it':'those') + ' again separately'
+    setIconText(warn, '⚠️ ' + failedCount + ' photo' + (failedCount===1?'':'s') + " couldn't be processed (AI was busy) — try scanning " + (failedCount===1?'it':'those') + ' again separately')
     resultEl.appendChild(warn)
   }
 
   if (rejectedCount > 0) {
     var rej = document.createElement('div')
     rej.style.cssText = 'margin:10px 14px 0;padding:10px 12px;background:rgba(230,57,70,.08);border:1px solid rgba(230,57,70,.25);border-radius:10px;font-size:12px;color:#ff8080'
-    rej.textContent = '⚠️ ' + rejectedCount + ' item' + (rejectedCount===1?'':'s') + " couldn't be identified clearly enough to price — retake " + (rejectedCount===1?'it':'them') + ' closer, in brighter light'
+    setIconText(rej, '⚠️ ' + rejectedCount + ' item' + (rejectedCount===1?'':'s') + " couldn't be identified clearly enough to price — retake " + (rejectedCount===1?'it':'them') + ' closer, in brighter light')
     resultEl.appendChild(rej)
   }
 
@@ -938,7 +939,7 @@ export function showMultiResults(cars, failedCount, failMsg, rejectedCount) {
 
   var addAllBtn = document.createElement('button')
   addAllBtn.style.cssText = 'margin:0 14px 12px;background:var(--green);color:#000;border:none;padding:11px;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;width:calc(100% - 28px)'
-  addAllBtn.textContent = '➕ Add All ' + cars.length + ' Cars to Collection'
+  setIconText(addAllBtn, '➕ Add All ' + cars.length + ' Cars to Collection')
   addAllBtn.onclick = function() {
     var added=0, skipped=0
     cars.forEach(function(car) {
@@ -965,7 +966,7 @@ export function showMultiResults(cars, failedCount, failMsg, rejectedCount) {
     }
 
     var thumb = document.createElement('div'); thumb.className = 'multi-car-thumb'
-    if (car._sourceImage) { var img=document.createElement('img'); img.src=car._sourceImage; img.alt=''; thumb.appendChild(img) } else thumb.textContent = '🚗'
+    if (car._sourceImage) { var img=document.createElement('img'); img.src=car._sourceImage; img.alt=''; thumb.appendChild(img) } else setIconText(thumb, '🚗')
 
     var info = document.createElement('div'); info.className = 'multi-car-info'
     var nm = document.createElement('div'); nm.className = 'multi-car-name'; nm.textContent = car.name || 'Unknown'
@@ -976,7 +977,7 @@ export function showMultiResults(cars, failedCount, failMsg, rejectedCount) {
     prices.appendChild(rarSpan); prices.appendChild(priceSpan)
     if (!isConfidentCar(car)) {
       var vtag = document.createElement('span'); vtag.style.cssText = 'font-size:10px;color:var(--gold);margin-left:6px'
-      vtag.textContent = car._needsVerification ? '🔍 verify rarity' : '⚠️ low confidence'
+      setIconText(vtag, car._needsVerification ? '🔍 verify rarity' : '⚠️ low confidence')
       prices.appendChild(vtag)
     }
     info.appendChild(nm); info.appendChild(ser); info.appendChild(prices)
@@ -990,9 +991,9 @@ export function showMultiResults(cars, failedCount, failMsg, rejectedCount) {
     if (car.india_insight) body.innerHTML += '<div style="background:var(--surface2);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;padding:9px 11px;margin-top:8px;font-size:12px;color:#ccc;line-height:1.6">'+escHtml(String(car.india_insight))+'</div>'
 
     var actRow = document.createElement('div'); actRow.style.cssText = 'display:flex;gap:6px;margin-top:8px'
-    var addBtn = document.createElement('button'); addBtn.className = 'multi-add-btn'; addBtn.textContent = '➕ Add to Collection'
+    var addBtn = document.createElement('button'); addBtn.className = 'multi-add-btn'; setIconText(addBtn, '➕ Add to Collection')
     addBtn.onclick = (function(c) { return function() { addCarToCollection(c, c._sourceImage); window.showToast(c.name + ' added to collection! 🚗', 'success') } })(car)
-    var shareBtn = document.createElement('button'); shareBtn.className = 'multi-add-btn'; shareBtn.textContent = '📤 Share'
+    var shareBtn = document.createElement('button'); shareBtn.className = 'multi-add-btn'; setIconText(shareBtn, '📤 Share')
     shareBtn.onclick = (function(c) { return function() { state.lastResult=c; state.imgThumb=c._sourceImage; window.showShare() } })(car)
     actRow.appendChild(addBtn); actRow.appendChild(shareBtn)
     body.appendChild(actRow)
@@ -1002,7 +1003,7 @@ export function showMultiResults(cars, failedCount, failMsg, rejectedCount) {
   })
 
   var rescanBtn = document.createElement('button')
-  rescanBtn.textContent = '🔄 Scan More Cars'
+  setIconText(rescanBtn, '🔄 Scan More Cars')
   rescanBtn.style.cssText = 'margin:10px 14px 20px;background:rgba(255,255,255,0.07);color:#fff;border:1px solid rgba(255,255,255,0.15);padding:11px;border-radius:11px;font-size:13px;font-weight:600;cursor:pointer;width:calc(100% - 28px)'
   rescanBtn.onclick = function() {
     document.getElementById('result').style.display = 'none'
@@ -1012,7 +1013,7 @@ export function showMultiResults(cars, failedCount, failMsg, rejectedCount) {
     document.getElementById('analyze-btn').style.display = 'none'
     var btn2 = document.getElementById('analyze-btn')
     btn2.disabled = false
-    btn2.textContent = '🔎 Identify & Get Live Prices'
+    setIconText(btn2, '🔎 Identify & Get Live Prices')
     if (window.state) { window.state.img64 = null; window.state.multiImages = [] }
   }
   resultEl.appendChild(rescanBtn)
