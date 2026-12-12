@@ -43,6 +43,7 @@ import {
   analyzePhoto, analyzeDeal, analyzeFake, scanBarcode,
   analyzeMultiPhoto
 } from './scanner.js'
+import { setIconText } from './icons.js'
 
 // ── Sentry error monitoring ────────────────────────────────────────────
 var _hostname = window.location.hostname
@@ -137,7 +138,7 @@ window.doCloudSync = async function(btn) {
       window.showToast('Sync failed — ' + (e.message || 'try again'), 'error')
     }
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '☁️ Sync Collection from Cloud' }
+    if (btn) { btn.disabled = false; setIconText(btn, '☁️ Sync Collection from Cloud') }
   }
 }
 
@@ -157,32 +158,19 @@ window.renderWantList = renderWantList
 window.exportCollectionCSV = exportCollectionCSV
 window.resetAchievements = resetAchievements
 
-// DOMContentLoaded: file input event listeners + mobile dock touch
+// DOMContentLoaded: file input event listeners + keyboard access
 document.addEventListener('DOMContentLoaded', function () {
-  // Mobile dock: tap dock background to expand, tap outside to collapse
-  var dock = document.querySelector('.nav-dock')
-  if (dock) {
-    var _dockOpen = false
-    var _dockTimer = null
-    dock.addEventListener('touchstart', function (e) {
-      if (!_dockOpen) {
-        _dockOpen = true
-        dock.classList.add('touch-open')
-        clearTimeout(_dockTimer)
-        _dockTimer = setTimeout(function () {
-          _dockOpen = false
-          dock.classList.remove('touch-open')
-        }, 3500)
-      }
-    }, { passive: true })
-    document.addEventListener('touchstart', function (e) {
-      if (_dockOpen && !dock.contains(e.target)) {
-        _dockOpen = false
-        dock.classList.remove('touch-open')
-        clearTimeout(_dockTimer)
-      }
-    }, { passive: true })
-  }
+  // Rows on the More page are divs with onclick. Let keyboard users reach
+  // and press them like buttons.
+  document.querySelectorAll('.more-item[onclick]').forEach(function (el) {
+    el.setAttribute('role', 'button'); el.tabIndex = 0
+  })
+  document.addEventListener('keydown', function (e) {
+    var t = e.target
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('.more-item[role="button"]')) {
+      e.preventDefault(); t.click()
+    }
+  })
 
   var fc = document.getElementById('fc')
   var fg = document.getElementById('fg')
@@ -329,14 +317,14 @@ window.obNext = function() {
   _obStep++
   if (_obStep >= _obSteps.length) { window.obSkip(); return }
   var s = _obSteps[_obStep]
-  document.getElementById('hs-ob-step').textContent = s.icon
+  setIconText(document.getElementById('hs-ob-step'), s.icon)
   document.getElementById('hs-ob-title').textContent = s.title
   document.getElementById('hs-ob-body').textContent  = s.body
   document.querySelectorAll('.ob-dot').forEach(function(d, i) {
     d.classList.toggle('active', i === _obStep)
   })
   if (_obStep === _obSteps.length - 1) {
-    document.getElementById('hs-ob-next').textContent = '🚗 Start Scanning!'
+    setIconText(document.getElementById('hs-ob-next'), '🚗 Start Scanning!')
   }
 }
 window.obSkip = function() {

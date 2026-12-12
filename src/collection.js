@@ -3,6 +3,7 @@ import { state } from './state.js'
 // car already in the collection threw ReferenceError instead of offering to add
 // a second copy — the duplicate flow was dead for every user.
 import { cleanINR, parseINR, escHtml, showToast, rcls, hsConfirm, captureException } from './utils.js'
+import { setIconText, ic, EMOJI_ICON } from './icons.js'
 
 // Prevents concurrent fullCloudSync() calls racing against Supabase.
 // Both onAuthStateChange(INITIAL_SESSION) and getSession() fire on page load,
@@ -215,8 +216,8 @@ function createEditModal() {
   el.innerHTML =
     '<div style="background:#131320;border-radius:18px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;padding:22px;box-sizing:border-box;border:1px solid rgba(255,255,255,.1)">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">' +
-        '<div style="font-size:17px;font-weight:800">✏️ Edit Car</div>' +
-        '<button id="cem-x" style="background:rgba(255,255,255,.1);border:none;color:#fff;cursor:pointer;font-size:18px;width:32px;height:32px;border-radius:8px">✕</button>' +
+        '<div style="font-size:17px;font-weight:800"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg>Edit Car</div>' +
+        '<button id="cem-x" style="background:rgba(255,255,255,.1);border:none;color:#fff;cursor:pointer;font-size:18px;width:32px;height:32px;border-radius:8px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>' +
       '</div>' +
       '<label style="'+L+'">Car Name</label><input id="col-edit-name" type="text" placeholder="e.g. Bone Shaker" style="'+S+'">' +
       '<label style="'+L+'">Rarity</label><select id="col-edit-rarity" style="'+S+'">'+rarOpts+'</select>' +
@@ -294,13 +295,13 @@ export function renderCol() {
   // Only show sign-in prompt if auth has fully resolved AND user is not logged in
   if (window._authResolved && !state.currentUser && state.collection.length === 0) {
     var _list = document.getElementById('col-list')
-    if (_list) _list.innerHTML = '<div style="text-align:center;padding:40px 20px"><div style="font-size:40px;margin-bottom:12px">🔐</div><div style="font-size:15px;font-weight:700;margin-bottom:6px">Sign in to see your collection</div><div style="font-size:12px;color:var(--text2);margin-bottom:16px;line-height:1.6">Your collection syncs across all devices when signed in</div><button class="btn-red" style="padding:12px 24px;border-radius:12px;font-size:14px" onclick="window.openAuth()">Sign In / Create Account</button></div>'
+    if (_list) _list.innerHTML = '<div style="text-align:center;padding:40px 20px"><div style="font-size:40px;margin-bottom:12px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></div><div style="font-size:15px;font-weight:700;margin-bottom:6px">Sign in to see your collection</div><div style="font-size:12px;color:var(--text2);margin-bottom:16px;line-height:1.6">Your collection syncs across all devices when signed in</div><button class="btn-red" style="padding:12px 24px;border-radius:12px;font-size:14px" onclick="window.openAuth()">Sign In / Create Account</button></div>'
     return
   }
   if (window._colSyncing) {
     var list = document.getElementById('col-list')
     if (list && state.collection.length === 0) {
-      list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--text2)"><div style="font-size:32px;margin-bottom:12px">☁️</div><div style="font-size:14px;font-weight:600">Syncing your collection...</div><div style="font-size:12px;margin-top:6px;opacity:.6">Loading from cloud</div></div>'
+      list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--text2)"><div style="font-size:32px;margin-bottom:12px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-cloud"/></svg></div><div style="font-size:14px;font-weight:600">Syncing your collection...</div><div style="font-size:12px;margin-top:6px;opacity:.6">Loading from cloud</div></div>'
       return
     }
   }
@@ -367,8 +368,8 @@ export function renderCol() {
   if (!items.length) {
     var emptyMsg = state.filterBy === 'all' ? 'Your garage is empty' : 'No ' + state.filterBy + ' cars'
     var emptySub = state.filterBy === 'all' ? 'Scan your first car to start building your collection!' : 'Try a different filter'
-    var ctaBtn = state.filterBy === 'all' ? '<button class="btn-red" onclick="goPage(\'scan\')" style="margin-top:14px;padding:11px 22px;border-radius:12px">📷 Scan Your First Car →</button>' : ''
-    document.getElementById('col-list').innerHTML = '<div class="empty"><div class="empty-icon">🚗</div><div class="empty-t">' + emptyMsg + '</div><div class="empty-s">' + emptySub + '</div>' + ctaBtn + '</div>'
+    var ctaBtn = state.filterBy === 'all' ? '<button class="btn-red" onclick="goPage(\'scan\')" style="margin-top:14px;padding:11px 22px;border-radius:12px"><svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-camera"/></svg>Scan Your First Car →</button>' : ''
+    document.getElementById('col-list').innerHTML = '<div class="empty"><div class="empty-icon"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-car-front"/></svg></div><div class="empty-t">' + emptyMsg + '</div><div class="empty-s">' + emptySub + '</div>' + ctaBtn + '</div>'
     return
   }
   var list = document.getElementById('col-list')
@@ -395,10 +396,10 @@ export function renderCol() {
     var bc = dotColors[rv] || '#444'
     var glow = rv.includes('super treasure')?'rgba(255,214,10,.18)':rv.includes('treasure')?'rgba(255,150,0,.14)':rv.includes('error')||rv.includes('vintage')?'rgba(76,201,240,.12)':'transparent'
     var colRarity = c.rarity || 'Common'
-    var icon = rarIcons[colRarity] || ''
+    var icon = rarIcons[colRarity] ? ic(EMOJI_ICON[rarIcons[colRarity]]) : ''
     var priceVal = parseINR(c.india_collector_inr)
     var pct = Math.round((priceVal/maxVal)*100)
-    var thumbHtml = c.image ? '<img src="'+c.image+'" style="width:100%;height:100%;object-fit:cover" alt="">' : (icon||'🚗')
+    var thumbHtml = c.image ? '<img src="'+c.image+'" style="width:100%;height:100%;object-fit:cover" alt="">' : (icon||'<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-car-front"/></svg>')
     var div = document.createElement('div')
 
     if (isSpotlight) {
@@ -413,7 +414,7 @@ export function renderCol() {
             '<div style="font-size:17px;font-weight:800;color:'+bc+';margin-top:6px">₹'+cleanINR(c.india_collector_inr)+'</div>'+
           '</div>'+
           '<div style="display:flex;gap:4px;flex-shrink:0">'+
-            '<button data-delid="'+c.id+'" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;transition:color .2s" onmouseenter="this.style.color=\'var(--red)\'" onmouseleave="this.style.color=\'var(--text3)\'">🗑</button>'+
+            '<button data-delid="'+c.id+'" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;transition:color .2s" onmouseenter="this.style.color=\'var(--red)\'" onmouseleave="this.style.color=\'var(--text3)\'"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash-2"/></svg></button>'+
           '</div>'+
         '</div>'
     } else {
@@ -426,8 +427,8 @@ export function renderCol() {
       if (c.casting_year) backFacts.push(['Casting Year', c.casting_year])
       if (c.tampo) backFacts.push(['Tampo', c.tampo])
       if (c.wheel_type) backFacts.push(['Wheels', c.wheel_type])
-      var backExtra = (c.fun_fact ? '<div style="font-size:11px;color:var(--text2);line-height:1.5;margin-top:8px">💡 '+escHtml(c.fun_fact)+'</div>' : '')
-        + (c.investment_reason ? '<div style="font-size:11px;color:'+bc+';line-height:1.5;margin-top:6px">📈 '+escHtml(c.investment_reason)+'</div>' : '')
+      var backExtra = (c.fun_fact ? '<div style="font-size:11px;color:var(--text2);line-height:1.5;margin-top:8px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lightbulb"/></svg> '+escHtml(c.fun_fact)+'</div>' : '')
+        + (c.investment_reason ? '<div style="font-size:11px;color:'+bc+';line-height:1.5;margin-top:6px"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trending-up"/></svg> '+escHtml(c.investment_reason)+'</div>' : '')
       div.innerHTML =
         '<div class="flip-card-inner">'+
           '<div class="flip-card-front" style="background:var(--surface);padding:11px;border:1px solid var(--border);border-left:3px solid '+bc+'">'+
@@ -443,12 +444,12 @@ export function renderCol() {
               '</div>'+
               '<div style="display:flex;gap:4px;flex-shrink:0;align-items:flex-start">'+
                 '<button data-flipid="'+c.id+'" title="Show details" style="background:var(--surface3);border:1px solid var(--border2);color:var(--text2);cursor:pointer;font-size:11px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">ℹ</button>'+
-                '<button data-delid="'+c.id+'" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;opacity:0;transition:opacity .2s">🗑</button>'+
+                '<button data-delid="'+c.id+'" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;opacity:0;transition:opacity .2s"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash-2"/></svg></button>'+
               '</div>'+
             '</div>'+
           '</div>'+
           '<div class="flip-card-back">'+
-            '<button class="flip-card-btn" data-flipid="'+c.id+'" title="Back to card">✕</button>'+
+            '<button class="flip-card-btn" data-flipid="'+c.id+'" title="Back to card"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>'+
             '<div style="font-size:13px;font-weight:800;padding-right:16px">'+escHtml(c.name||'Unknown')+'</div>'+
             (backFacts.length ? '<div style="margin-top:8px">'+backFacts.map(function(f){return '<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text3)">'+f[0]+'</span><span style="color:var(--text2);font-weight:600">'+escHtml(String(f[1]))+'</span></div>'}).join('')+'</div>' : '<div style="font-size:11px;color:var(--text3);margin-top:8px">No extra details for this car yet</div>')+
             backExtra+
@@ -464,7 +465,7 @@ export function renderCol() {
     var rv = (c.rarity||'common').toLowerCase()
     var bc = dotColors[rv] || '#444'
     var colRarity = c.rarity || 'Common'
-    var icon = rarIcons[colRarity] || '🚗'
+    var icon = ic(EMOJI_ICON[rarIcons[colRarity]] || 'car-front')
     var glow = rv.indexOf('super treasure') > -1 ? '0 0 22px rgba(230,57,70,.28)'
              : rv.indexOf('treasure') > -1 ? '0 0 18px rgba(255,214,10,.2)'
              : rv.indexOf('vintage') > -1 || rv.indexOf('error') > -1 ? '0 0 16px rgba(255,107,107,.16)'
@@ -481,7 +482,7 @@ export function renderCol() {
         (c.image ? '<img src="'+escHtml(c.image)+'" alt="" loading="lazy">' : '<span>'+icon+'</span>')+
         '<div class="col-gcard-scrim"></div>'+
         '<span class="col-gcard-rar" style="color:'+bc+'" title="'+escHtml(colRarity)+'">'+icon+' '+escHtml(shortRar)+'</span>'+
-        '<button class="col-gcard-del" data-delid="'+c.id+'" title="Remove" aria-label="Remove">🗑</button>'+
+        '<button class="col-gcard-del" data-delid="'+c.id+'" title="Remove" aria-label="Remove"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash-2"/></svg></button>'+
         (c.india_collector_inr ? '<div class="col-gcard-price">₹'+cleanINR(c.india_collector_inr)+'</div>' : '')+
       '</div>'+
       '<div class="col-gcard-body">'+
@@ -575,7 +576,7 @@ export function exportVal() {
         + '<td style="padding:8px 10px;font-weight:600;color:#f0ede8;font-size:13px">' + escHtml(c.name||'Unknown') + (c.color?'<br><span style="font-size:11px;color:#666">'+escHtml(c.color)+'</span>':'') + '</td>'
         + '<td style="padding:8px 10px"><span style="color:'+rCol+';font-size:12px;font-weight:700">'+escHtml(r)+'</span></td>'
         + '<td style="padding:8px 10px;font-weight:700;color:#ffd60a;font-size:13px">₹' + (cleanINR(c.india_collector_inr)||'N/A') + '</td>'
-        + '<td style="padding:8px 10px;font-size:11px;color:'+(c.investment==='📈 Rising'?'#2dc653':c.investment==='📉 Falling'?'#e63946':'#aaa')+'">'+(c.investment||'—')+'</td>'
+        + '<td style="padding:8px 10px;font-size:11px;color:'+(c.investment==='<svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-trending-up"/></svg>Rising'?'#2dc653':c.investment==='<svg class="ic ic-lead" aria-hidden="true" focusable="false"><use href="#i-trending-down"/></svg>Falling'?'#e63946':'#aaa')+'">'+(c.investment||'—')+'</td>'
         + '</tr>'
     }).join('')
 
@@ -620,7 +621,7 @@ export function exportVal() {
     win.document.close()
     win.focus()
     setTimeout(function() { win.print() }, 600)
-    if (exportBtn) { exportBtn.disabled = false; exportBtn.textContent = '📄 Export Valuation Certificate' }
+    if (exportBtn) { exportBtn.disabled = false; setIconText(exportBtn, '📄 Export Valuation Certificate') }
     showToast('PDF ready — use "Save as PDF" in the print dialog', 'success')
   }, 120)
 }
