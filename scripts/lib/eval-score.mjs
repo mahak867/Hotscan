@@ -12,10 +12,14 @@ const UNKNOWN = /^(unknown( casting)?|n\/?a|none|)$/i
 // model) all appear in the answer. "Lamborghini Huracan" for "Lamborghini
 // Huracan LP 610-4" is right; "Lamborghini" alone is not. Leading model
 // years like '67 are ignored on both sides.
+// Generation codes such as R34, S13 or GT3 must match too, so an answer of
+// "Nissan Skyline GT-R (R32)" is wrong for the R34 casting.
 export function nameMatches(answer, truth) {
   const a = norm(answer).split(' ')
-  const core = norm(truth).split(' ').filter((w) => !/^\d/.test(w) && w.length > 1).slice(0, 3)
-  return core.length > 0 && core.every((w) => a.includes(w))
+  const t = norm(truth).split(' ')
+  const core = t.filter((w) => !/^\d/.test(w) && w.length > 1).slice(0, 3)
+  const codes = t.filter((w) => /[a-z]/.test(w) && /\d/.test(w))
+  return core.length > 0 && core.every((w) => a.includes(w)) && codes.every((w) => a.includes(w))
 }
 
 // Series printed on a card is often abbreviated ("Exotics" for "HW Exotics").
@@ -106,4 +110,35 @@ export function markdownReport(summary, meta) {
   }
   lines.push('', 'Labels come from the Hot Wheels Wiki version tables (text under CC BY-SA). Photos are fetched at run time and never stored in this repository.')
   return lines.join('\n') + '\n'
+}
+
+// Picks n photos spread over every rarity, so a short run still covers
+// Common, Premium, Treasure Hunt and Super Treasure Hunt. Each rarity gets an
+// even share (spare picks go round in turn), and within a rarity the photos
+// are spaced out across the list, so one casting does not fill the sample.
+// The same n always gives the same photos, so runs can be compared.
+export function sampleEvenly(items, n) {
+  if (!n || n >= items.length) return items.slice()
+  const groups = new Map()
+  for (const it of items) {
+    if (!groups.has(it.rarity)) groups.set(it.rarity, [])
+    groups.get(it.rarity).push(it)
+  }
+  const keys = [...groups.keys()]
+  const take = new Map(keys.map((k) => [k, 0]))
+  let left = n
+  while (left > 0) {
+    let moved = false
+    for (const k of keys) {
+      if (left > 0 && take.get(k) < groups.get(k).length) { take.set(k, take.get(k) + 1); left--; moved = true }
+    }
+    if (!moved) break
+  }
+  const picked = new Set()
+  for (const k of keys) {
+    const g = groups.get(k)
+    const t = take.get(k)
+    for (let i = 0; i < t; i++) picked.add(g[Math.floor(i * g.length / t)])
+  }
+  return items.filter((it) => picked.has(it))
 }

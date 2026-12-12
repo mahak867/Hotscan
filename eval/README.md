@@ -22,4 +22,8 @@ Each photo goes through the same prompt (`src/scan/prompts.js`) and rarity rules
 
 It also shows what the app answered for each true rarity, so a Super Treasure Hunt read as a plain Treasure Hunt is easy to spot.
 
-On GitHub, the **Scan accuracy** workflow does all of this. Add the `GROQ_API_KEY` repository secret, then run it from the Actions tab.
+Add `--sample 40` to scan 40 photos spread over every rarity instead of all of them. The same number always picks the same photos, so two runs can be compared.
+
+**Mind the Groq allowance.** Each photo costs about 4,000 tokens, and a free Groq account allows 200,000 tokens a day for the vision model. Groq counts that per account, not per key, so a full run on the same account as the live site can leave the site without scans for the rest of the day. The script stops by itself when Groq says the daily allowance is used up, and still writes the report for the photos it scored. A key from a separate Groq account, saved as `GROQ_EVAL_KEY`, keeps the test away from the site's allowance.
+
+On GitHub, the **Scan accuracy** workflow does all of this. Run it from the Actions tab; it scans 40 photos by default and uses `GROQ_EVAL_KEY` if that secret exists, otherwise `GROQ_API_KEY`. Pull requests that change the scan code only rebuild the test set and never spend tokens.

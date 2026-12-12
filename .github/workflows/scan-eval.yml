@@ -1,17 +1,21 @@
 name: Scan accuracy
 
-# Builds the labelled test set from the Hot Wheels Wiki and, when the
-# GROQ_API_KEY repository secret is set, scans every photo with the app's own
+# Builds the labelled test set from the Hot Wheels Wiki. When run by hand from
+# the Actions tab, it also scans a sample of the photos with the app's own
 # prompt and rarity rules. The report appears on the run's summary page and as
-# an artifact. Run it by hand from the Actions tab, or let it run when the scan
-# code changes.
+# an artifact.
+#
+# Pull requests only build the set and never scan: a full scan uses most of a
+# free Groq account's daily token allowance for the vision model, which the
+# live site shares if it uses the same account. For the test, a key from a
+# separate Groq account saved as GROQ_EVAL_KEY is used first.
 on:
   workflow_dispatch:
     inputs:
-      limit:
-        description: 'Scan only the first N photos (0 = all)'
+      sample:
+        description: 'Photos to scan, spread over every rarity (about 4,000 Groq tokens each; 0 = all)'
         required: false
-        default: '0'
+        default: '40'
   pull_request:
     paths:
       - 'src/scan/**'
@@ -50,16 +54,25 @@ jobs:
       - name: Score scans
         env:
           # GitHub stores secret names in upper case; accept the numbered fallbacks too.
+          GROQ_EVAL_KEY: ${{ secrets.GROQ_EVAL_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ_API_KEY_2 || secrets.GROQ_AP_KEY_2 }}
-          LIMIT: ${{ github.event.inputs.limit || '0' }}
+          SAMPLE: ${{ github.event.inputs.sample || '40' }}
         run: |
-          if [ -z "$GROQ_API_KEY" ]; then
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "Pull request: test set built, no scans (run Scan accuracy by hand to score)." | tee -a "$GITHUB_STEP_SUMMARY"
+            node -e "const s=require('./eval/testset.json');console.log(JSON.stringify(s.counts))" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ -z "$GROQ_EVAL_KEY" ] && [ -z "$GROQ_API_KEY" ]; then
             echo "No GROQ_API_KEY secret, so only the test set was built." | tee -a "$GITHUB_STEP_SUMMARY"
             node -e "const s=require('./eval/testset.json');console.log(JSON.stringify(s.counts))" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          node scripts/scan-eval.mjs --limit "$LIMIT"
-          cat eval/results/latest.md >> "$GITHUB_STEP_SUMMARY"
+          node scripts/scan-eval.mjs --sample "$SAMPLE"
+
+      - name: Show the report, even from a stopped run
+        if: always()
+        run: if [ -f eval/results/latest.md ]; then cat eval/results/latest.md >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Keep the test set and report
         if: always()
