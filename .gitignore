@@ -20,3 +20,6 @@ playwright-report/
 test-results/
 .vscode/
 .idea/
+
+# Scan test set photos (fetched at run time, not stored)
+eval/.cache/
