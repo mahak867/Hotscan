@@ -418,7 +418,7 @@ export function showResult(d) {
     var warnings = []
     if (!hasConf) warnings.push('The AI did not report how sure it is about this identification.')
     else if (d._lowConfidence || conf < 75) warnings.push('Low confidence (' + conf + '%) — check the casting name against the base before trusting the price.')
-    if (d._needsVerification) warnings.push('This rarity was claimed without stating visible evidence. Verify the TH logo and wheels yourself before paying a premium.')
+    if (d._verifyHint && !d._needsVerification) warnings.push(d._verifyHint)
     if (warnings.length) {
       warnEl.style.cssText = 'margin:8px 0 0;padding:9px 11px;border-radius:9px;background:rgba(255,214,10,.08);border:1px solid rgba(255,214,10,.28);font-size:11.5px;line-height:1.6;color:var(--text2)'
       warnEl.innerHTML = warnings.map(function(w){ return '⚠️ ' + escHtml(w) }).join('<br>')
@@ -458,12 +458,15 @@ export function showResult(d) {
   var vnw = document.getElementById('r-verify-warning')
   if (d._needsVerification) {
     if (!vnw) {
-      var verify = document.createElement('div')
-      verify.id = 'r-verify-warning'
-      verify.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(230,57,70,.1);border:1px solid rgba(230,57,70,.3);border-radius:8px;margin-top:12px;font-size:12px;color:var(--red)'
-      verify.innerHTML = '🔍 <span><strong>Please verify:</strong> This appears to be ' + (d.rarity || 'rare') + '. Check for the distinguishing features before confirming.</span>'
-      document.getElementById('r-dets').parentElement.insertBefore(verify, document.getElementById('r-dets'))
+      vnw = document.createElement('div')
+      vnw.id = 'r-verify-warning'
+      vnw.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(230,57,70,.1);border:1px solid rgba(230,57,70,.3);border-radius:8px;margin-top:12px;font-size:12px;color:var(--red)'
+      document.getElementById('r-dets').parentElement.insertBefore(vnw, document.getElementById('r-dets'))
     }
+    // Rewritten on every result: the box is reused across scans, and the old
+    // code kept the first car's text when the next car was a different rarity.
+    vnw.innerHTML = '🔍 <span><strong>Please verify:</strong> ' + escHtml(d._verifyHint ||
+      ('This appears to be ' + (d.rarity || 'rare') + '. Check for the distinguishing features before confirming.')) + '</span>'
   } else {
     if (vnw) vnw.remove()
   }

@@ -4,135 +4,12 @@ import { VISION_MODEL, VISION_FALLBACK, CODEX_MODEL, HAIKU_MODEL } from './confi
 import { groqVision, groqJSON, parseJSON, proxyHeaders, sessionHeaders } from './groq.js'
 import { escHtml, cleanINR, parseINR, rcls, showToast } from './utils.js'
 import { addCarToCollection } from './collection.js'
-
-// Override rarity for known Premium castings the AI misclassifies
-function applyKnownPremiumOverrides(d) {
-  d = Object.assign({}, d);
-  var n = d.name.toLowerCase();
-  var premiumCastings = [
-    'mclaren','bugatti','ferrari','porsche','lamborghini',
-    'formula 1','f1 team','koenigsegg','pagani','aston martin',
-    'maserati','nascar','mercedes amg','red bull racing',
-    'alpine f1','haas f1','williams f1','alfa romeo f1'
-  ];
-  var isPremium = premiumCastings.some(function(k){ return n.includes(k); });
-  if (isPremium) {
-    d.rarity = 'Premium';
-    d.rarity_reason = 'Known Premium casting — always Premium line regardless of packaging';
-    d.india_retail_inr = '800-1500';
-    d.india_collector_inr = '1500-3500';
-    d.us_retail_usd = '4.99';
-    undefined
-  }
-  return d;
-}
-
-function inferSeries(n) {
-  if (n.includes('mclaren') || n.includes('formula 1') || n.includes('f1 team')) return 'Hot Wheels Premium Formula 1 2025';
-  if (n.includes('bugatti')) return 'Hot Wheels Boulevard';
-  if (n.includes('ferrari') || n.includes('laferrari') || n.includes('458') || n.includes('488')) return 'Hot Wheels Car Culture';
-  if (n.includes('porsche') || n.includes('911') || n.includes('cayenne')) return 'Hot Wheels Car Culture';
-  if (n.includes('lamborghini') || n.includes('huracan') || n.includes('aventador') || n.includes('countach')) return 'Hot Wheels Car Culture';
-  if (n.includes('koenigsegg') || n.includes('pagani') || n.includes('huayra')) return 'Hot Wheels Car Culture Exotic Envy';
-  if (n.includes('aston martin') || n.includes('maserati') || n.includes('bentley')) return 'Hot Wheels Car Culture';
-  if (n.includes('nascar')) return 'Hot Wheels NASCAR';
-  if (n.includes('bone shaker')) return 'Hot Wheels HW Art Cars';
-  if (n.includes('twin mill')) return 'Hot Wheels Legends';
-  if (n.includes('deora')) return 'Hot Wheels Legends';
-  if (n.includes('beach bomb') || n.includes('volkswagen beach')) return 'Hot Wheels Legends';
-  if (n.includes('dodge viper')) return 'Hot Wheels HW Exotics';
-  if (n.includes('supra') || n.includes('a80')) return 'Hot Wheels Car Culture Japan Historics';
-  if (n.includes('skyline') || n.includes('gt-r') || n.includes('gtr')) return 'Hot Wheels Car Culture Japan Historics';
-  if (n.includes('rx-7') || n.includes('rx7')) return 'Hot Wheels Car Culture Japan Historics';
-  if (n.includes('honda s2000')) return 'Hot Wheels Car Culture Japan Historics';
-  if (n.includes('mazda') || n.includes('miata')) return 'Hot Wheels Car Culture Japan Historics';
-  if (n.includes('mustang')) return 'Hot Wheels HW Speed Graphics';
-  if (n.includes('camaro')) return 'Hot Wheels HW Speed Graphics';
-  if (n.includes('corvette')) return 'Hot Wheels HW Exotics';
-  if (n.includes('charger') || n.includes('challenger')) return 'Hot Wheels HW Speed Graphics';
-  if (n.includes('bmw') || n.includes('m3') || n.includes('m4') || n.includes('m5')) return 'Hot Wheels Car Culture';
-  if (n.includes('audi') || n.includes('quattro') || n.includes('r8')) return 'Hot Wheels Car Culture';
-  if (n.includes('mercedes') || n.includes('amg')) return 'Hot Wheels Car Culture';
-  if (n.includes('volkswagen') || n.includes('vw golf') || n.includes('gti')) return 'Hot Wheels Car Culture German Cars';
-  if (n.includes('datsun') || n.includes('240z') || n.includes('280z')) return 'Hot Wheels Car Culture Japan Historics';
-  if (n.includes('toyota') || n.includes('ae86') || n.includes('trueno')) return 'Hot Wheels Car Culture Japan Historics';
-  if (n.includes('subaru') || n.includes('impreza') || n.includes('wrx')) return 'Hot Wheels Car Culture';
-  if (n.includes('mitsubishi') || n.includes('lancer') || n.includes('evo')) return 'Hot Wheels Car Culture';
-  if (n.includes('nissan') || n.includes('silvia') || n.includes('180sx')) return 'Hot Wheels Car Culture Japan Historics';
-  return 'Hot Wheels Mainline';
-}
-
-
+import { classifyCar, reconcilePrice, bandFor } from './scan/classify.js'
+import { singleCarPrompts, multiCarPrompts } from './scan/prompts.js'
 
 async function identifyCar(imageData) {
-  var sys = [
-    '🔍 HotScan AI — precise Hot Wheels identifier. VISUAL EVIDENCE ONLY. Never guess or hallucinate.',
-    '',
-    '🚫 ABSOLUTE RULES:',
-    'RULE 1: casting_year MUST come from the verified list below — else return \"Unknown\"',
-    'RULE 2: fun_fact must be 100% certain — else write: \"A popular Hot Wheels die-cast casting.\"',
-    'RULE 3: Default rarity = Common. Only upgrade with VISIBLE physical proof.',
-    'RULE 6: PREMIUM LINE DETECTION — If you see Real Riders rubber tires, metal/metal body, display plinth, or foil/premium packaging → rarity = Premium, india_retail_inr = 800-1500, NOT 150-200.',
-    'RULE 7: KNOWN PREMIUM CASTINGS — always rarity=Premium, india_retail_inr=800-1500 even loose unboxed: McLaren F1, Bugatti Chiron, any Ferrari, any Porsche, any Lamborghini, any Formula 1 car, Koenigsegg, Pagani, Aston Martin, Maserati, any NASCAR. NEVER price these as Common.',
-    'RULE 4: series = Unknown if you cannot read it clearly on card/base. BUT if you can identify the car name, infer the most likely series — e.g. McLaren F1 2025 = Hot Wheels Premium Formula 1 2025, Bugatti Chiron = Hot Wheels Boulevard, Bone Shaker = Hot Wheels Mainline, Ferrari = Hot Wheels Car Culture or Premium, Porsche = Hot Wheels Car Culture, Skyline = Hot Wheels Car Culture Japan Historics.',
-    'RULE 5: Every field must be answerable from what is VISIBLE in the image.',
-    '',
-    '⚠️ FIRST CHECK: Is this a genuine Mattel Hot Wheels die-cast car?',
-    'If NO — return IMMEDIATELY: {\"identified\":false,\"is_hot_wheels\":false,\"reason\":\"<describe what you see>\"}',
-    '',
-    '📅 VERIFIED CASTING YEARS (use EXACTLY — no other years allowed):',
-    '1968: Custom Camaro | Custom Mustang | Custom Firebird | Custom Corvette | Custom Volkswagen | Hot Heap | Python | Silhouette | Beatnik Bandit | Deora | Fleetside | Chaparral 2G',
-    '1969: Volkswagen Beach Bomb | VW Beach Bomb | Twin Mill | 69 Dodge Charger Daytona',
-    '1970: Sand Crab | Snake | Mongoose',
-    '1971: Boss Hoss',
-    '1974: Rodger Dodger',
-    '1994: Dodge Viper RT/10',
-    '1995: Toyota Supra (A80)',
-    '2000: Nissan Skyline GT-R (BNR32)',
-    '2001: Mazda RX-7 | Honda S2000',
-    '2002: Nissan Skyline GT-R (R34)',
-    '2006: Bone Shaker',
-    '2012: Pagani Huayra | Audi Quattro',
-    '2021: 2JZ Swap',
-    'ALL OTHER CASTINGS → casting_year: \"Unknown\"',
-    '',
-    '🔑 IDENTIFICATION STEPS:',
-    'STEP 1 — CASTING: Identify exact model (e.g. \"69 Camaro\" not just \"Camaro\")',
-    'STEP 2 — COLOR: Spectraflame=candy metallic | Matte=flat | Pearl=sheen | Chrome=mirror | Enamel=solid gloss',
-    'STEP 3 — WHEELS: Real Riders=rubber tires with visible tread | 5-Spoke | OH5 | PR5 | MC5 | 10-Spoke',
-    'STEP 4 — RARITY (visible proof required):',
-    '  STH = Spectraflame paint + Real Riders rubber + TH logo ALL visible',
-    '  TH = metalflake/special paint + TH flame logo on card visible',
-    '  Vintage = red stripe on tire wall visible (pre-1977)',
-    '  Default = Common unless VISIBLE evidence says otherwise',
-    'STEP 5 — CONFIDENCE: 90-100% all clear | 70-89% most clear | 50-69% blurry | <50% return identified:false'
-  ].join('\n')
-
-  var usr = [
-    'Examine this image carefully.',
-    'STEP 1: Is this a Mattel Hot Wheels die-cast car? If not, stop and return {"identified":false,"is_hot_wheels":false,"reason":"..."}.',
-    'STEP 2: If yes, identify it with precision. Only describe what you can actually see — do not guess or invent details.',
-    'Return ONLY valid JSON — no explanation, no markdown:',
-    '{"identified":true,"is_hot_wheels":true,',
-    '"confidence":92,',
-    '"name":"EXACT Hot Wheels model name e.g. 69 Dodge Charger Daytona",',
-    '"series":"EXACT series e.g. Hot Wheels 2023 Mainline #142/250",',
-    '"casting_year":"VERIFIED year from list above ONLY, or Unknown — never guess",',
-    '"color":"exact color name e.g. Spectraflame Blue",',
-    '"tampo":"describe every graphic visible e.g. #5 racing number, sponsor logos, flames on hood",',
-    '"wheel_type":"exact wheel type e.g. Real Riders rubber 5-spoke",',
-    '"base_color":"color of the base plate",',
-    '"base_origin":"Malaysia|China|Thailand|Unknown",',
-    '"rarity":"Common|Uncommon|Rare|Treasure Hunt|Super Treasure Hunt|Error Car|Vintage|Premium",',
-    '"rarity_reason":"specific VISIBLE evidence for this rarity rating — e.g. can see TH logo + rubber tires",',
-    '"condition":"Mint on Card|Near Mint|Very Good|Good|Fair",',
-    '"investment":"Low|Medium|High|Very High",',
-    '"investment_reason":"specific market reasoning based on this exact casting and rarity",',
-    '"fun_fact":"one VERIFIED fact, certain knowledge only — never invent history",',
-    '"india_insight":"specific Indian collector demand for this car",',
-    '"us_retail_usd":"1.49",',
-    '"us_collector_usd":"5-12"}'
-  ].join('')
+  var pr = singleCarPrompts()
+  var sys = pr.sys, usr = pr.usr
 
   var d = await groqVision(imageData, sys, usr)
   if (!d.identified) {
@@ -171,12 +48,9 @@ export function gateCarQuality(d) {
     d._lowConfidence = true
   }
   d.confidence = confValid ? conf : null
-  // A high-value rarity claimed with no stated visible evidence is exactly the
-  // claim a buyer would act on, so flag it rather than presenting it flatly.
-  if (!d.rarity_reason && (d.rarity === 'Treasure Hunt' || d.rarity === 'Super Treasure Hunt' || d.rarity === 'Error Car')) {
-    d._needsVerification = true
-  }
-  return d
+  // Rarity, line and year are decided from the visible evidence the model
+  // reported, not from its own rarity label (see scan/classify.js).
+  return classifyCar(d)
 }
 
 // Runs every car from a multi-car or batch scan through the same gate the
@@ -231,18 +105,20 @@ async function searchPrices(carName, rarity, castingYear) {
   return await _fallbackPrices(carName, rarity, castingYear)
 }
 
-async function _fallbackPrices(carName, rarity, castingYear) {
-  var rp = {
-    'Common':{r:'150-200',c:'200-350',ur:'1.49',uc:'2-5'},'Uncommon':{r:'200-350',c:'350-600',ur:'1.49',uc:'3-8'},
-    'Rare':{r:'300-500',c:'600-1500',ur:'1.99',uc:'5-15'},'Premium':{r:'800-1500',c:'1500-3500',ur:'4.99',uc:'10-25'},
-    'Treasure Hunt':{r:'500-800',c:'1200-3500',ur:'1.99',uc:'10-30'},'Super Treasure Hunt':{r:'700-1000',c:'4000-15000',ur:'1.99',uc:'30-100'},
-    'Vintage':{r:'500-2000',c:'1000-8000',ur:'5-20',uc:'10-50'},'Error Car':{r:'1000-3000',c:'5000-30000',ur:'10+',uc:'50-500'}
+// No live or catalogue price: use the rarity band directly. This used to send
+// the band to a text model and ask it to repeat it back, which cost a second
+// AI call (and a guest's quota) to produce the same numbers more slowly.
+async function _fallbackPrices(carName, rarity) {
+  var p = bandFor(rarity)
+  return {
+    india_retail_inr: '₹' + p.r, india_collector_inr: '₹' + p.c,
+    us_retail_usd: p.ur, us_collector_usd: p.uc,
+    price_trend: 'Stable', price_trend_reason: 'Estimated from rarity',
+    india_insight: 'Indian collectors trade this through OLX and Instagram groups.',
+    sell_platforms: ['OLX India', 'Instagram #hotwheelsindia', 'Maido'],
+    buy_tip: 'Compare a few OLX India listings before buying.',
+    data_quality: 'Estimated from rarity (no live price yet)'
   }
-  var p = rp[rarity]||rp['Common']
-  var n=(carName||'').toLowerCase()
-  var hi=['skyline','supra','rx-7','nsx','camaro','mustang','charger','ferrari','lamborghini','porsche','bone shaker','twin mill','deora','beach bomb','corvette','mclaren','bugatti','formula 1','f1','lamborghini countach','ferrari'].some(function(k){return n.includes(k)})
-  var prompt='India Hot Wheels price analyst for "'+carName+'" ('+rarity+')\nBands: India retail ₹'+p.r+' | Collector ₹'+p.c+' | US $'+p.ur+'/'+p.uc+'\nHigh India demand: '+hi+'\nReturn ONLY JSON: {"india_retail_inr":"'+p.r+'","india_collector_inr":"'+p.c+'","us_retail_usd":"'+p.ur+'","us_collector_usd":"'+p.uc+'","price_trend":"Stable","price_trend_reason":"Based on rarity and India collector demand","india_insight":"Indian collectors seek this through OLX and Instagram groups.","sell_platforms":["OLX India","Instagram #hotwheelsindia","Maido"],"buy_tip":"Check OLX India and local collector groups","data_quality":"Estimated"}'
-  try { return await groqJSON(prompt, HAIKU_MODEL) } catch(e) { return null }
 }
 
 
@@ -251,7 +127,7 @@ async function _fallbackPrices(carName, rarity, castingYear) {
 // and a prompt change kept serving results produced under the old rules (e.g.
 // the removed Photo-mode authenticity field). Bump SCAN_CACHE_VERSION whenever
 // the prompt or result semantics change.
-var SCAN_CACHE_VERSION = 'v2'
+var SCAN_CACHE_VERSION = 'v3'
 function scanCacheKey(img) {
   var h1 = 0x811c9dc5, h2 = 0x01000193
   for (var i = 0; i < img.length; i++) {
@@ -325,13 +201,13 @@ export async function analyzePhoto() {
       window.setStep(1, 'done'); window.setStep(2, 'active')
       document.getElementById('timer-lbl').innerHTML = '<span class="hs-loader" style="margin-right:8px"><span class="hs-loader-dot"></span><span class="hs-loader-dot"></span><span class="hs-loader-dot"></span></span>' + escHtml('Found ' + multiResult.cars.length + ' cars — fetching prices...')
       var pricePromises = multiResult.cars.map(function(car) {
-        car = applyKnownPremiumOverrides(car); return searchPrices(car.name, car.rarity, car.casting_year)
+        return searchPrices(car.name, car.rarity, car.casting_year)
       })
       var prices = await Promise.all(pricePromises)
       var allCars = multiResult.cars.map(function(car, i) {
         car._sourceImage = state.imgThumb
         var merged = Object.assign({}, car, prices[i] || {})
-        return applyKnownPremiumOverrides(merged)
+        return reconcilePrice(merged)
       })
       window.setStep(2, 'done'); window.setStep(3, 'done')
       window.stopTimer()
@@ -350,7 +226,7 @@ export async function analyzePhoto() {
     var priceData = await searchPrices(carData.name, carData.rarity, carData.casting_year)
     window.setStep(2, 'done'); window.setStep(3, 'done')
     window.stopTimer()
-    var result = applyKnownPremiumOverrides(Object.assign({}, carData, priceData || {}))
+    var result = reconcilePrice(Object.assign({}, carData, priceData || {}))
     state.lastResult = result
     window.incScans()
     window.saveToHist(result)
@@ -783,92 +659,8 @@ export async function identifyMultipleCars(imageData) {
     return { b64: d.split(',')[1], mime: d.split(';')[0].split(':')[1] }
   })
 
-  var sys = [
-    'You are a Hot Wheels multi-car identification expert.',
-    '',
-    '⚠️ CRITICAL — CHECK FIRST:',
-    'Is this image showing Mattel Hot Wheels die-cast cars?',
-    'If NO Hot Wheels cars are visible, return: {"total_cars_found":0,"is_hot_wheels":false,"scan_notes":"<describe what you actually see>","cars":[]}',
-    'Do NOT invent cars. Do NOT match non-Hot Wheels objects to Hot Wheels castings.',
-    '',
-    'If Hot Wheels cars ARE visible:',
-    '1. Count every die-cast car you can clearly see (do not count blurry or barely-visible items)',
-    '2. Identify EACH car individually based only on what is visible',
-    '3. Never group or generalize — each car gets its own entry',
-    '4. Scan systematically: top-left to bottom-right, or front-to-back',
-    '',
-    'For EACH car identify only what you can clearly see:',
-    '- Exact casting name and model year (say "Unknown casting" if unsure)',
-    '- Color (Spectraflame/metallic = higher value)',
-    '- Wheel type (Real Riders rubber = Premium or TH)',
-    '- Any visible tampo/graphics',
-    '- Rarity: only upgrade from Common if you see CLEAR evidence (e.g. TH logo, rubber tires, redline)',
-    '',
-    'RARITY — only assign elevated rarity when you can clearly see the evidence:',
-    '- Super Treasure Hunt (STH): MUST see Spectraflame paint + rubber tires + TH logo',
-    '- Treasure Hunt (TH): MUST see special paint + TH flame logo',
-    '- Real Riders rubber tires WITHOUT TH = Premium at most',
-    '- Vintage Redline: MUST see red stripe on tires',
-    '- Default to Common unless evidence is clear',
-    '',
-    'RARITY FROM CAR ITSELF — no packaging needed:',
-    '- Plastic wheels + enamel paint = Common mainline 150-200 retail',
-    '- Real Riders rubber tires (soft treaded) = Premium minimum 800-1500 retail',
-    '- Real Riders + Spectraflame + TH logo = Super Treasure Hunt 4000-15000 collector',
-    '- Real Riders + TH logo only = Treasure Hunt 1200-3500 collector',
-    '- Red stripe on tire sidewall = Vintage Redline 2000-20000 collector',
-    '',
-    'KNOWN PREMIUM CASTINGS always Premium even loose unboxed:',
-    'McLaren F1, Bugatti Chiron, any Ferrari, any Porsche, any Lamborghini,',
-    'any Formula 1 car, Koenigsegg, Pagani, Aston Martin, Maserati, any NASCAR',
-    '',
-    'PRICE BANDS:',
-    'Common: india_retail_inr=150-200 india_collector_inr=200-400',
-    'Premium: india_retail_inr=800-1500 india_collector_inr=1500-3500',
-    'TH: india_retail_inr=500-800 india_collector_inr=1200-3500',
-    'STH: india_retail_inr=700-1000 india_collector_inr=4000-15000',
-    'Vintage: india_retail_inr=500-3000 india_collector_inr=2000-20000'
-  ].concat(multi ? [
-    '',
-    'MULTIPLE PHOTOS — the user sent ' + images.length + ' separate photos, labelled PHOTO 1 through PHOTO ' + images.length + '.',
-    'Treat each photo independently and identify the cars in every one of them.',
-    'A photo containing no Hot Wheels car simply contributes no entries — that does NOT make the whole set invalid.',
-    'Every car entry MUST carry "image_index": the 1-based number of the PHOTO it came from.',
-    'Set is_hot_wheels to false ONLY if none of the photos contain any Hot Wheels car.'
-  ] : []).join('\n')
-
-  var usr = [
-    multi ? 'Examine all ' + images.length + ' photos carefully, one at a time.' : 'Examine this image carefully.',
-    'STEP 1: Are there any Mattel Hot Wheels die-cast cars? If not, return {"total_cars_found":0,"is_hot_wheels":false,"scan_notes":"describe what you see","cars":[]}.',
-    multi
-      ? 'STEP 2: Go through PHOTO 1 to PHOTO ' + images.length + ' in order and identify every Hot Wheels car you can CLEARLY see in each. Do not include partially visible or unidentifiable objects.'
-      : 'STEP 2: Count and identify each Hot Wheels car you can CLEARLY see. Do not include partially visible or unidentifiable objects.',
-    'Only describe what you can actually observe — do not invent details.',
-    'Return ONLY valid JSON:',
-    '{"total_cars_found":N,"is_hot_wheels":true,',
-    '"scan_notes":"brief note about image quality and cars visible",',
-    '"cars":[{',
-    '"car_number":1,',
-    multi ? '"image_index":1,' : '',
-    '"name":"EXACT model name or Unknown casting if unsure",',
-    '"series":"series name and year or Unknown",',
-    '"casting_year":"year first made or Unknown",',
-    '"color":"exact color",',
-    '"tampo":"all visible graphics — or None visible",',
-    '"wheel_type":"exact wheel type",',
-    '"rarity":"Common|Uncommon|Rare|Treasure Hunt|Super Treasure Hunt|Error Car|Vintage|Premium",',
-    '"rarity_reason":"specific VISIBLE evidence — e.g. can see TH logo + rubber tires",',
-    '"condition":"Mint on Card|Near Mint|Very Good|Good",',
-    '"investment":"Low|Medium|High|Very High",',
-    '"investment_reason":"why",',
-    '"india_retail_inr":"150-1500 depending on line — mainline 150-200, Premium 800-1500",',
-    '"india_collector_inr":"300-3500 depending on rarity — mainline 300-600, Premium 1500-3500",',
-    '"us_retail_usd":"1.49",',
-    '"us_collector_usd":"5-12",',
-    '"confidence":80,',
-    '"fun_fact":"one interesting fact about this casting"',
-    '}]}'
-  ].join('')
+  var pr = multiCarPrompts(images.length)
+  var sys = pr.sys, usr = pr.usr
 
   var url2 = state.KEY ? 'https://api.groq.com/openai/v1/chat/completions' : '/api/groq'
   // Was sending no token at all, so the multi-car path skipped the server-side
@@ -1066,13 +858,12 @@ export async function analyzeMultiPhoto() {
     if (!allCars.length && rejectedCount && !failedCount) throw new Error(_batchParts.rejected[0].reason)
     window.setStep(2, 'active')
     document.getElementById('timer-lbl').innerHTML = '<span class="hs-loader" style="margin-right:8px"><span class="hs-loader-dot"></span><span class="hs-loader-dot"></span><span class="hs-loader-dot"></span></span>' + escHtml('Fetching prices for ' + allCars.length + ' cars...')
-    allCars = allCars.map(function(car){ return applyKnownPremiumOverrides(car) })
     var pricePromises = allCars.map(function(car) {
       return searchPrices(car.name, car.rarity, car.casting_year)
     })
     var prices = await Promise.all(pricePromises)
     prices.forEach(function(p, i) { if (p) allCars[i] = Object.assign({}, allCars[i], p) })
-    allCars = allCars.map(function(car){ return applyKnownPremiumOverrides(car) })
+    allCars = allCars.map(function(car){ return reconcilePrice(car) })
 
     window.setStep(2, 'done'); window.setStep(3, 'done')
     window.stopTimer()
